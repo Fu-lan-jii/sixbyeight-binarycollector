@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Grid Data Collector - V3</title>
+  <style>
+    :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--mute:#6b6a64;--line:#d8d6cd;--on:#1c1c1a;--off:#fff;--accent:#2f6fed;--accent-ink:#fff;--warning:#b42318;--thumb:#e9e8e2;box-sizing:border-box;color-scheme:light}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;--thumb:#2a2a28;color-scheme:dark}}
+    :root[data-theme="dark"]{--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;--thumb:#2a2a28;color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    main{max-width:980px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+    h1{font-size:1.4rem;margin:0}
+    h2{font-size:1rem;margin:0 0 8px}
+    p{margin:4px 0 0;color:var(--mute)}
+    summary{cursor:pointer;color:var(--ink)}
+    .topline{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+    .theme-btn{white-space:nowrap}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .row{display:flex;gap:24px;flex-wrap:nowrap;align-items:flex-start;width:100%}
+    #grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:560px;max-width:calc(100% - 204px);aspect-ratio:6/8;touch-action:none;user-select:none;-webkit-user-select:none;flex:none;border-radius:6px}
+    .c{background:var(--off);border:1px solid var(--line);border-radius:4px;cursor:crosshair;position:relative}
+    .c.on{background:var(--on);border-color:var(--on)}
+    .c:hover::after,.c:focus-visible::after{content:"";position:absolute;inset:-2px;border:2px solid var(--accent);border-radius:5px;pointer-events:none}
+    .c:focus-visible{outline:none}
+    .side{order:0;flex:1;min-width:220px;max-width:300px;display:grid;gap:10px}
+    .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line);transition:transform .08s ease,box-shadow .08s ease,background .12s ease}
+    button:hover:not(:disabled){filter:brightness(.98)}
+    button:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 var(--line)}
+    button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    button.secondary{background:transparent}
+    button.warning{color:var(--warning);border-color:color-mix(in srgb,var(--warning) 45%,var(--line))}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .mode{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+    .mode button{border:0;border-radius:0;padding:6px 10px}
+    .mode button.active{background:var(--accent);color:var(--accent-ink)}
+    .mode button:active{transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+    .action-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+    .field{display:grid;gap:4px}
+    input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+    pre{width:100%;min-height:170px;margin:0;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre}
+    .hint,.privacy{font-size:.85rem;color:var(--mute)}
+    .samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+    .sample{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px;background:var(--card)}
+    .sample.flash{animation:flash 700ms ease}
+    @keyframes flash{0%,100%{box-shadow:none}35%{box-shadow:0 0 0 3px var(--accent)}}
+    .thumb-btn{border:0;padding:0;background:var(--thumb);cursor:pointer;border-radius:5px}
+    .thumb{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;width:96px;aspect-ratio:6/8;margin:auto;padding:4px}
+    .pixel{border-radius:1px;background:var(--off)}
+    .pixel.on{background:var(--on)}
+    .sample-meta{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:.85rem}
+    .sample-meta button{padding:3px 7px;font-size:.8rem}
+    .feedback{min-height:24px;color:var(--accent)}
+    .feedback.error{color:var(--warning)}
+    .feedback.show{animation:fade 2s ease forwards}
+    @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+    .undo-area{min-height:28px}
+    .undo-link{border:0;background:none;color:var(--accent);padding:2px 4px;text-decoration:underline}
+    @media (max-width:760px){.row{flex-wrap:wrap}#grid{width:100%;max-width:560px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topline">
+      <div>
+        <h1>6x8 Grid Data Collector</h1>
+        <p>Draw a shape, then save it.</p>
+      </div>
+      <button class="theme-btn" id="theme" type="button" aria-label="Switch to dark theme">Dark theme</button>
+    </div>
+
+    <details class="hint">
+      <summary>How it works</summary>
+      <p>Click or drag to draw. Use Draw/Erase to choose a mode, then export the samples.</p>
+    </details>
+
+    <section class="card row">
+      <div>
+        <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+        <div class="mode" aria-label="Drawing mode" style="margin-top:8px">
+          <button id="draw-mode" class="active" type="button" aria-pressed="true">Draw</button>
+          <button id="erase-mode" type="button" aria-pressed="false">Erase</button>
+        </div>
+      </div>
+      <div class="side">
+        <div>
+          <h2>Current drawing</h2>
+          <pre id="live" aria-label="Current grid as digits"></pre>
+        </div>
+        <div class="action-row">
+          <button class="primary" id="save" disabled>Save sample</button>
+          <button id="clear" type="button">Clear</button>
+        </div>
+        <div class="hint">Keyboard: arrows move, Space toggles, Enter saves, C clears, Ctrl/Cmd+Z undoes.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Collected samples: <span id="count">0</span></h2>
+      <div class="samples" id="samples" style="margin-top:12px"></div>
+      <div class="undo-area" id="undo-area"></div>
+      <div class="btns" style="margin-top:8px">
+        <button class="secondary" id="dl" disabled>Download .txt</button>
+        <button class="secondary" id="copy" disabled>Copy text</button>
+        <button class="warning" id="reset" disabled>Delete all samples</button>
+        <label class="field">Grid layout
+          <select id="layout">
+            <option value="grid">Grid layout (8 lines)</option>
+            <option value="line">One line per sample</option>
+          </select>
+        </label>
+        <label class="field">Filename
+          <input id="filename" value="grid-data.txt" style="width:150px">
+        </label>
+      </div>
+      <div class="feedback" id="msg" role="status" aria-live="polite"></div>
+      <p class="privacy">Samples are stored only in this browser.</p>
+    </section>
+  </main>
+
+  <script>
+    const COLS=6,ROWS=8;
+    const state=new Array(COLS*ROWS).fill(0);
+    let samples=[];
+    let undoAction=null;
+    let undoTimer=null;
+    let strokeBefore=null;
+    let paintVal=null;
+    let mode="draw";
+    let focusedIndex=0;
+    let flashIndex=-1;
+
+    try{
+      const saved=localStorage.getItem("grid-samples");
+      if(saved){
+        const parsed=JSON.parse(saved);
+        samples=parsed.map(item=>{
+          if(Array.isArray(item))return {grid:item};
+          if(item&&Array.isArray(item.grid))return {grid:item.grid};
+          return null;
+        }).filter(Boolean);
+      }
+    }catch(error){samples=[]}
+
+    const gridEl=document.getElementById("grid");
+    const live=document.getElementById("live");
+    const count=document.getElementById("count");
+    const msg=document.getElementById("msg");
+    const saveBtn=document.getElementById("save");
+    const undoArea=document.getElementById("undo-area");
+    const cells=[];
+
+    for(let i=0;i<COLS*ROWS;i++){
+      const cell=document.createElement("div");
+      cell.className="c";
+      cell.dataset.i=i;
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("aria-rowindex",String(Math.floor(i/COLS)+1));
+      cell.setAttribute("aria-colindex",String(i%COLS+1));
+      cell.tabIndex=i===0?0:-1;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing){
+      return Array.from({length:ROWS},(_,row)=>drawing.slice(row*COLS,row*COLS+COLS).join("")).join("\n");
+    }
+
+    function exportText(){
+      if(document.getElementById("layout").value==="line"){
+        return samples.map((sample,index)=>{
+          const line=sample.grid.join("");
+          return line;
+        }).join("\n")+(samples.length?"\n":"");
+      }
+      return samples.map((sample,index)=>{
+        return toText(sample.grid);
+      }).join("\n\n")+(samples.length?"\n":"");
+    }
+
+    function feedback(text,isError=false){
+      msg.textContent=text;
+      msg.className="feedback"+(isError?" error":"")+" show";
+      clearTimeout(msg.fadeTimer);
+      msg.fadeTimer=setTimeout(()=>{
+        msg.className="feedback";
+        msg.textContent="";
+      },2000);
+    }
+
+    function persist(){
+      try{localStorage.setItem("grid-samples",JSON.stringify(samples));}
+      catch(error){feedback("Could not save samples in this browser.",true);}
+    }
+
+    function setUndo(message,action){
+      clearTimeout(undoTimer);
+      undoAction=action;
+      undoArea.innerHTML="";
+      const span=document.createElement("span");
+      span.textContent=message+" ";
+      const link=document.createElement("button");
+      link.className="undo-link";
+      link.type="button";
+      link.textContent="Undo";
+      link.onclick=()=>{
+        if(undoAction)undoAction();
+        undoAction=null;
+        undoArea.innerHTML="";
+        clearTimeout(undoTimer);
+      };
+      undoArea.append(span,link);
+      undoTimer=setTimeout(()=>{undoArea.innerHTML="";undoAction=null;},6000);
+    }
+
+    function renderSamples(){
+      const container=document.getElementById("samples");
+      container.innerHTML="";
+      samples.forEach((sample,index)=>{
+        const card=document.createElement("article");
+        card.className="sample"+(flashIndex===index?" flash":"");
+        const load=document.createElement("button");
+        load.className="thumb-btn";
+        load.type="button";
+        load.title=`Load sample ${index+1}`;
+        load.setAttribute("aria-label",`Load sample ${index+1}`);
+        const thumb=document.createElement("div");
+        thumb.className="thumb";
+        sample.grid.forEach(value=>{
+          const pixel=document.createElement("span");
+          pixel.className="pixel"+(value?" on":"");
+          thumb.appendChild(pixel);
+        });
+        load.appendChild(thumb);
+        load.onclick=()=>{state.splice(0,state.length,...sample.grid);focusedIndex=0;render();feedback("Sample loaded.");};
+
+        const meta=document.createElement("div");
+        meta.className="sample-meta";
+        const name=document.createElement("span");
+        name.textContent=`${index+1}`;
+        const del=document.createElement("button");
+        del.type="button";
+        del.className="warning";
+        del.textContent="Delete";
+        del.setAttribute("aria-label",`Delete sample ${index+1}`);
+        del.onclick=()=>deleteSample(index);
+        meta.append(name,del);
+        card.append(load,meta);
+        container.appendChild(card);
+      });
+    }
+
+    function render(){
+      cells.forEach((cell,i)=>{
+        cell.classList.toggle("on",!!state[i]);
+        cell.tabIndex=i===focusedIndex?0:-1;
+        cell.setAttribute("aria-selected",state[i]?"true":"false");
+      });
+      live.textContent=toText(state);
+      saveBtn.disabled=!state.some(Boolean);
+      count.textContent=samples.length;
+      ["dl","copy","reset"].forEach(id=>document.getElementById(id).disabled=!samples.length);
+      renderSamples();
+    }
+
+    function focusCell(index){
+      focusedIndex=Math.max(0,Math.min(COLS*ROWS-1,index));
+      cells.forEach((cell,i)=>cell.tabIndex=i===focusedIndex?0:-1);
+      cells[focusedIndex].focus();
+    }
+
+    function toggleCell(index){
+      state[index]=state[index]?0:1;
+      render();
+    }
+
+    function deleteSample(index){
+      const removed=samples.splice(index,1)[0];
+      persist();
+      render();
+      setUndo("Sample deleted.",()=>{
+        samples.splice(index,0,removed);
+        persist();
+        render();
+        feedback("Sample restored.");
+      });
+    }
+
+    function cellAt(event){
+      const element=document.elementFromPoint(event.clientX,event.clientY);
+      return element&&element.classList.contains("c")?Number(element.dataset.i):null;
+    }
+
+    gridEl.addEventListener("pointerdown",event=>{
+      const i=cellAt(event);
+      if(i===null)return;
+      strokeBefore=state.slice();
+      paintVal=mode==="erase"?0:(mode==="draw"?1:(state[i]?0:1));
+      state[i]=paintVal;
+      focusedIndex=i;
+      render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+
+    gridEl.addEventListener("pointermove",event=>{
+      if(paintVal===null)return;
+      const i=cellAt(event);
+      if(i!==null&&state[i]!==paintVal){
+        state[i]=paintVal;
+        render();
+      }
+    });
+
+    ["pointerup","pointercancel"].forEach(type=>{
+      gridEl.addEventListener(type,()=>{
+        if(paintVal!==null&&strokeBefore){
+          const before=strokeBefore;
+          setUndo("Stroke changed.",()=>{
+            state.splice(0,state.length,...before);
+            strokeBefore=null;
+            render();
+            feedback("Stroke undone.");
+          });
+        }
+        paintVal=null;
+        strokeBefore=null;
+      });
+    });
+
+    function setMode(next){
+      mode=next;
+      document.getElementById("draw-mode").classList.toggle("active",mode==="draw");
+      document.getElementById("erase-mode").classList.toggle("active",mode==="erase");
+      document.getElementById("draw-mode").setAttribute("aria-pressed",mode==="draw");
+      document.getElementById("erase-mode").setAttribute("aria-pressed",mode==="erase");
+    }
+    document.getElementById("draw-mode").onclick=()=>setMode("draw");
+    document.getElementById("erase-mode").onclick=()=>setMode("erase");
+
+    document.getElementById("clear").onclick=()=>{
+      if(!state.some(Boolean)){feedback("Grid is already empty.");return;}
+      const before=state.slice();
+      state.fill(0);
+      render();
+      setUndo("Grid cleared.",()=>{
+        state.splice(0,state.length,...before);
+        render();
+        feedback("Clear undone.");
+      });
+    };
+
+    saveBtn.onclick=()=>{
+      if(!state.some(Boolean)){feedback("Draw something before saving.",true);return;}
+      samples.push({grid:state.slice()});
+      persist();
+      flashIndex=samples.length-1;
+      state.fill(0);
+      render();
+      setUndo("Sample saved.",()=>{
+        const removed=samples.pop();
+        if(removed)persist();
+        flashIndex=-1;
+        render();
+        feedback("Saved sample undone.");
+      });
+      feedback("Sample saved.");
+      setTimeout(()=>{flashIndex=-1;render();},800);
+    };
+
+    document.getElementById("reset").onclick=()=>{
+      if(!samples.length)return;
+      const removed=samples.slice();
+      samples=[];
+      persist();
+      render();
+      setUndo("All samples deleted.",()=>{
+        samples=removed.slice();
+        persist();
+        render();
+        feedback("Samples restored.");
+      });
+    };
+
+    document.getElementById("copy").onclick=async()=>{
+      try{await navigator.clipboard.writeText(exportText());feedback("Copied.");}
+      catch(error){feedback("Copy blocked here. Select the export text manually.",true);}
+    };
+
+    document.getElementById("dl").onclick=()=>{
+      let filename=document.getElementById("filename").value.trim()||"grid-data.txt";
+      if(!filename.toLowerCase().endsWith(".txt"))filename+=".txt";
+      const url=URL.createObjectURL(new Blob([exportText()],{type:"text/plain"}));
+      const link=document.createElement("a");
+      link.href=url;
+      link.download=filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      feedback("Download started.");
+    };
+
+    document.getElementById("layout").onchange=()=>feedback("Export layout changed.");
+    function undoLast(){
+      if(undoAction){
+        undoAction();
+        undoAction=null;
+        undoArea.innerHTML="";
+        clearTimeout(undoTimer);
+      }
+    }
+
+    gridEl.addEventListener("keydown",event=>{
+      const row=Math.floor(focusedIndex/COLS),col=focusedIndex%COLS;
+      let next=focusedIndex;
+      if(event.key==="ArrowRight")next=row*COLS+Math.min(COLS-1,col+1);
+      else if(event.key==="ArrowLeft")next=row*COLS+Math.max(0,col-1);
+      else if(event.key==="ArrowDown")next=Math.min(ROWS-1,row+1)*COLS+col;
+      else if(event.key==="ArrowUp")next=Math.max(0,row-1)*COLS+col;
+      else if(event.key===" "||event.key==="Enter"){
+        event.preventDefault();
+        if(event.key===" ")toggleCell(focusedIndex);
+        else saveBtn.click();
+        return;
+      }else return;
+      event.preventDefault();
+      focusCell(next);
+    });
+
+    document.addEventListener("keydown",event=>{
+      const active=document.activeElement;
+      const isTyping=active&&["INPUT","TEXTAREA","SELECT"].includes(active.tagName);
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){
+        event.preventDefault();undoLast();return;
+      }
+      if(isTyping)return;
+      if(event.key.toLowerCase()==="c"){
+        event.preventDefault();document.getElementById("clear").click();
+      }
+      if(event.key==="Enter"&&!event.target.closest?.("#grid")){
+        event.preventDefault();saveBtn.click();
+      }
+    });
+
+    const themeBtn=document.getElementById("theme");
+    function applyTheme(theme){
+      document.documentElement.dataset.theme=theme;
+      try{localStorage.setItem("grid-theme",theme);}catch(error){}
+      const dark=theme==="dark";
+      themeBtn.textContent=dark?"Light theme":"Dark theme";
+      themeBtn.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+    }
+    let storedTheme="";
+    try{storedTheme=localStorage.getItem("grid-theme")||"";}catch(error){}
+    applyTheme(storedTheme==="dark"?"dark":storedTheme==="light"?"light":"");
+    themeBtn.onclick=()=>{
+      applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+    };
+
+    render();
+  </script>
+</body>
+</html>
