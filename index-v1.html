@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Grid Data Collector</title>
+  <style>
+    :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--mute:#6b6a64;--line:#d8d6cd;--on:#1c1c1a;--off:#fff;--accent:#2f6fed;--accent-ink:#fff;box-sizing:border-box;color-scheme:light}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;color-scheme:dark}}
+    :root[data-theme="dark"]{--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    main{max-width:720px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+    h1{font-size:1.4rem;margin:0}
+    p{margin:4px 0 0;color:var(--mute)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+    #grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;width:min(260px,100%);aspect-ratio:6/8;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+    .c{background:var(--off);border:1px solid var(--line);border-radius:4px;cursor:crosshair}
+    .c.on{background:var(--on);border-color:var(--on)}
+    .side{flex:1;min-width:200px;display:grid;gap:10px}
+    .btns{display:flex;gap:8px;flex-wrap:wrap}
+    button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+    button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    button:disabled{opacity:.45;cursor:default}
+    pre{margin:0;font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:260px;white-space:pre}
+    h2{font-size:1rem;margin:0 0 8px}
+    .hint{font-size:.85rem;color:var(--mute)}
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <h1>6x8 Grid Data Collector</h1>
+      <p>Click or drag to draw. Tap a filled square to erase it. Save each drawing as a sample, then download everything as a .txt file of 1s and 0s.</p>
+    </div>
+    <section class="card row">
+      <div id="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+      <div class="side">
+        <div>
+          <h2>Current drawing</h2>
+          <pre id="live"></pre>
+        </div>
+        <div class="btns">
+          <button class="primary" id="save">Save sample</button>
+          <button id="clear">Clear</button>
+        </div>
+        <div class="hint">1 = filled, 0 = empty. 8 lines of 6 digits per sample.</div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Collected samples: <span id="count">0</span></h2>
+      <pre id="all">Nothing saved yet.</pre>
+      <div class="btns" style="margin-top:12px">
+        <button class="primary" id="dl" disabled>Download .txt</button>
+        <button id="copy" disabled>Copy text</button>
+        <button id="reset" disabled>Delete all samples</button>
+      </div>
+      <div class="hint" id="msg" style="margin-top:8px"></div>
+    </section>
+  </main>
+  <script>
+    const COLS=6,ROWS=8;
+    const state=new Array(COLS*ROWS).fill(0);
+    let samples=[];
+
+    try{
+      const saved=localStorage.getItem("grid-samples");
+      if(saved)samples=JSON.parse(saved);
+    }catch(error){samples=[]}
+
+    const gridEl=document.getElementById("grid");
+    const live=document.getElementById("live");
+    const all=document.getElementById("all");
+    const count=document.getElementById("count");
+    const msg=document.getElementById("msg");
+    const cells=[];
+
+    for(let i=0;i<COLS*ROWS;i++){
+      const cell=document.createElement("div");
+      cell.className="c";
+      cell.dataset.i=i;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing){
+      const lines=[];
+      for(let row=0;row<ROWS;row++){
+        lines.push(drawing.slice(row*COLS,row*COLS+COLS).join(""));
+      }
+      return lines.join("\n");
+    }
+
+    function allText(){
+      return samples.map(toText).join("\n\n")+(samples.length?"\n":"");
+    }
+
+    function render(){
+      cells.forEach((cell,i)=>cell.classList.toggle("on",!!state[i]));
+      live.textContent=toText(state);
+      count.textContent=samples.length;
+      all.textContent=samples.length?allText(): "Nothing saved yet.";
+      ["dl","copy","reset"].forEach(id=>document.getElementById(id).disabled=!samples.length);
+    }
+
+    function persist(){
+      try{
+        localStorage.setItem("grid-samples",JSON.stringify(samples));
+      }catch(error){
+        msg.textContent="Could not save samples in this browser.";
+      }
+    }
+
+    let paintVal=null;
+    function cellAt(event){
+      const element=document.elementFromPoint(event.clientX,event.clientY);
+      return element&&element.classList.contains("c")?Number(element.dataset.i):null;
+    }
+
+    gridEl.addEventListener("pointerdown",event=>{
+      const i=cellAt(event);
+      if(i===null)return;
+      paintVal=state[i]?0:1;
+      state[i]=paintVal;
+      render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+
+    gridEl.addEventListener("pointermove",event=>{
+      if(paintVal===null)return;
+      const i=cellAt(event);
+      if(i!==null&&state[i]!==paintVal){
+        state[i]=paintVal;
+        render();
+      }
+    });
+
+    ["pointerup","pointercancel"].forEach(type=>{
+      gridEl.addEventListener(type,()=>paintVal=null);
+    });
+
+    document.getElementById("clear").onclick=()=>{
+      state.fill(0);
+      render();
+    };
+
+    document.getElementById("save").onclick=()=>{
+      if(!state.some(Boolean)){
+        msg.textContent="Draw something first.";
+        return;
+      }
+      samples.push(state.slice());
+      persist();
+      state.fill(0);
+      msg.textContent="Sample saved.";
+      render();
+    };
+
+    document.getElementById("reset").onclick=()=>{
+      if(confirm("Delete all saved samples?")){
+        samples=[];
+        persist();
+        msg.textContent="";
+        render();
+      }
+    };
+
+    document.getElementById("copy").onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(allText());
+        msg.textContent="Copied.";
+      }catch(error){
+        msg.textContent="Copy blocked here. Select the text above and copy it manually.";
+      }
+    };
+
+    document.getElementById("dl").onclick=()=>{
+      const text=allText();
+      const url=URL.createObjectURL(new Blob([text],{type:"text/plain"}));
+      const link=document.createElement("a");
+      link.href=url;
+      link.download="grid-data.txt";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      msg.textContent="Download started.";
+    };
+
+    render();
+  </script>
+</body>
+</html>
