@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Grid Data Collector - V4.2</title>
+  <style>
+    :root{
+      --bg:#f9f6ed;--card:#fffdf7;--ink:#202337;--muted:#77756f;
+      --line:#d8d4c8;--orange:#ff9a36;--lime:#d9ef74;--cyan:#71c7bd;
+      --pink:#df98cc;--cream:#fffdf7;--navy:#202337;
+      --on:#202337;--off:#fffdf7;--accent:#ff7a1a;--accent-ink:#202337;
+      --warning:#a82f24;color-scheme:light
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;background:linear-gradient(135deg,#f9f6ed,#eef7f3);
+      color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
+    }
+    main{max-width:980px;margin:0 auto;padding:18px 16px 32px;display:grid;gap:12px}
+    h1{font-size:1.55rem;margin:0}
+    h2{font-size:.92rem;margin:0 0 8px;letter-spacing:.01em}
+    p{margin:0;color:#55596a}
+    summary{cursor:pointer;color:var(--ink)}
+    .topbar{
+      display:flex;justify-content:space-between;align-items:center;padding:12px 4px 4px
+    }
+    .topbar p{font-size:.9rem;margin-top:3px}
+    .workspace{
+      display:grid;grid-template-columns:minmax(320px,1.35fr) minmax(260px,.65fr);
+      gap:14px
+    }
+    .panel{
+      background:var(--card);border:1px solid rgba(216,212,200,.72);
+      border-radius:24px;box-shadow:0 14px 34px rgba(69,75,85,.08)
+    }
+    .canvas-panel{padding:16px}
+    .canvas-head{
+      display:flex;justify-content:space-between;align-items:center;gap:12px;
+      padding:0 2px 10px
+    }
+    .canvas-head span{font-size:.78rem;color:#77756f}
+    #grid{
+      display:grid;grid-template-columns:repeat(6,1fr);gap:5px;
+      width:min(100%,560px,calc((100vh - 210px)*.75));
+      aspect-ratio:6/8;touch-action:none;user-select:none;-webkit-user-select:none;
+      border-radius:18px;padding:10px;background:#fffdf7;border:1px solid #ded8c8;
+      box-shadow:inset 0 2px 10px rgba(69,75,85,.055)
+    }
+    .c{
+      background:var(--off);border:1px solid #e4dfd1;border-radius:9px;
+      cursor:crosshair;position:relative;transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease,transform 150ms ease
+    }
+    .c:hover{border-color:#ff9a36;transform:scale(.97)}
+    .c.on{
+      background:linear-gradient(135deg,#202337,#41486d);border-color:#202337;
+      box-shadow:0 4px 10px rgba(32,35,55,.20)
+    }
+    .c:focus-visible{
+      outline:3px solid rgba(255,154,54,.48);outline-offset:2px
+    }
+    .controls{
+      display:flex;align-items:center;gap:8px;margin-top:10px
+    }
+    .mode{
+      display:inline-flex;border:1px solid #ded8c8;border-radius:12px;
+      overflow:hidden;background:#fff;padding:3px
+    }
+    .mode button{
+      border:0;border-radius:9px;box-shadow:none;background:transparent;
+      transition:background 180ms ease,color 180ms ease,transform 150ms ease
+    }
+    .mode button.active{background:var(--navy);color:#fffdf7}
+    .mode button:active{transform:scale(.97)}
+    button{
+      font:inherit;padding:9px 15px;border-radius:12px;border:1px solid var(--line);
+      background:#fffdf7;color:var(--ink);cursor:pointer;
+      box-shadow:0 3px 0 rgba(201,195,178,.72);
+      transition:background 180ms ease,box-shadow 180ms ease,transform 150ms ease,opacity 180ms ease
+    }
+    button:hover:not(:disabled){background:#fffaf0}
+    button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+    button.primary{
+      margin-left:auto;background:var(--navy);color:#fffdf7;border-color:var(--navy);
+      box-shadow:0 5px 14px rgba(32,35,55,.16)
+    }
+    button.primary:hover:not(:disabled){background:#30354d}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .side-panel{display:grid;grid-template-rows:auto auto 1fr;gap:12px;padding:14px}
+    .preview{
+      background:#fff1f7;border:1px solid rgba(223,152,204,.38);
+      border-radius:18px;padding:12px
+    }
+    pre{
+      width:100%;min-height:118px;margin:0;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;
+      background:rgba(255,253,247,.78);border-radius:12px;padding:10px;
+      overflow:auto;white-space:pre
+    }
+    .digit-panel{
+      background:#71c7bd;border:1px solid rgba(77,169,159,.38);
+      border-radius:18px;padding:12px
+    }
+    .digit-picker{border:0;margin:0;padding:0}
+    .digit-picker legend{font-size:.92rem;font-weight:800;margin-bottom:8px}
+    .digits{display:grid;grid-template-columns:repeat(5,minmax(38px,1fr));gap:7px}
+    .digit{position:relative}
+    .digit input{position:absolute;opacity:0;pointer-events:none}
+    .digit label{
+      display:grid;place-items:center;min-height:42px;border:1px solid rgba(32,35,55,.14);
+      border-radius:12px;background:#fffdf7;font-size:1.05rem;font-weight:800;cursor:pointer;
+      box-shadow:0 3px 8px rgba(32,35,55,.06);
+      transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease,transform 150ms ease,color 180ms ease
+    }
+    .digit label:hover{transform:translateY(-1px);border-color:#202337}
+    .digit:nth-child(3n+1) input:checked+label{background:#d9ef74;border-color:#b7ca58}
+    .digit:nth-child(3n+2) input:checked+label{background:#df98cc;border-color:#c77fae}
+    .digit:nth-child(3n) input:checked+label{background:#ff9a36;border-color:#df7d21}
+    .digit input:checked+label{box-shadow:0 5px 12px rgba(32,35,55,.13)}
+    .digit input:focus-visible+label{outline:3px solid rgba(32,35,55,.26);outline-offset:2px}
+    .status-area{
+      align-self:end;background:#ff9a36;border:1px solid rgba(223,125,33,.32);
+      border-radius:18px;padding:12px
+    }
+    .status-area span{display:block;font-size:.78rem;line-height:1.45;color:#202337}
+    .feedback{min-height:22px;color:#202337;font-weight:700}
+    .feedback.error{color:var(--warning)}
+    .feedback.show{animation:fade 2.5s ease forwards}
+    @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+    .caption{
+      display:flex;justify-content:space-between;gap:16px;padding:0 4px;
+      font-size:.78rem;color:#77756f
+    }
+    details.summary-panel{
+      background:#d9ef74;border:1px solid rgba(183,202,88,.38);
+      border-radius:16px;padding:9px 12px
+    }
+    details.summary-panel p{color:#202337;font-weight:650;margin-top:6px}
+    @media (max-width:760px){
+      main{padding:16px 12px 32px}
+      .workspace{grid-template-columns:1fr}
+      .canvas-head{align-items:flex-start}
+      .controls{flex-wrap:wrap}
+      button.primary{margin-left:0}
+      .caption{flex-direction:column;gap:3px}
+      .side-panel{grid-template-rows:auto auto auto}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div>
+        <h1>6x8 Pattern Collector</h1>
+        <p>Draw a shape, choose its digit, and submit.</p>
+      </div>
+    </header>
+
+    <details class="summary-panel">
+      <summary>How it works</summary>
+      <p>Click or drag to draw. Use Draw/Erase, select 0–9, then submit the pattern.</p>
+    </details>
+
+    <section class="workspace" aria-label="Pattern collection workspace">
+      <div class="panel canvas-panel">
+        <div class="canvas-head">
+          <h2>Drawing canvas</h2>
+          <span>6 columns × 8 rows</span>
+        </div>
+        <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+        <div class="controls">
+          <div class="mode" aria-label="Drawing mode">
+            <button id="draw-mode" class="active" type="button" aria-pressed="true">Draw</button>
+            <button id="erase-mode" type="button" aria-pressed="false">Erase</button>
+          </div>
+          <button id="clear" type="button">Clear</button>
+          <button class="primary" id="submit" disabled>Submit pattern</button>
+        </div>
+      </div>
+
+      <aside class="panel side-panel">
+        <section class="preview">
+          <h2>Current drawing</h2>
+          <pre id="live" aria-label="Current grid as digits"></pre>
+        </section>
+
+        <section class="digit-panel" aria-labelledby="digit-heading">
+          <fieldset class="digit-picker">
+            <legend id="digit-heading">Which digit did you draw?</legend>
+            <div class="digits">
+              <div class="digit"><input type="radio" name="digit" id="digit-0" value="0"><label for="digit-0">0</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-1" value="1"><label for="digit-1">1</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-2" value="2"><label for="digit-2">2</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-3" value="3"><label for="digit-3">3</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-4" value="4"><label for="digit-4">4</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-5" value="5"><label for="digit-5">5</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-6" value="6"><label for="digit-6">6</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-7" value="7"><label for="digit-7">7</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-8" value="8"><label for="digit-8">8</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-9" value="9"><label for="digit-9">9</label></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="status-area">
+          <div class="feedback" id="msg" role="status" aria-live="polite"></div>
+          <span>Arrows navigate · Space toggles · Enter submits · C clears</span>
+          <span>Only the digit and 48 grid values are submitted.</span>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const COLS=6,ROWS=8;
+    const API_URL="/api/samples";
+    const state=new Array(COLS*ROWS).fill(0);
+    let paintVal=null,mode="draw",focusedIndex=0,submitting=false;
+    const gridEl=document.getElementById("grid");
+    const live=document.getElementById("live");
+    const msg=document.getElementById("msg");
+    const submitBtn=document.getElementById("submit");
+    const digitInputs=Array.from(document.querySelectorAll('input[name="digit"]'));
+    const cells=[];
+
+    for(let i=0;i<COLS*ROWS;i++){
+      const cell=document.createElement("div");
+      cell.className="c";
+      cell.dataset.i=i;
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("aria-rowindex",String(Math.floor(i/COLS)+1));
+      cell.setAttribute("aria-colindex",String(i%COLS+1));
+      cell.tabIndex=i===0?0:-1;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing){
+      return Array.from({length:ROWS},(_,row)=>drawing.slice(row*COLS,row*COLS+COLS).join("")).join("\n");
+    }
+    function feedback(text,isError=false){
+      msg.textContent=text;
+      msg.className="feedback"+(isError?" error":"")+" show";
+      clearTimeout(msg.fadeTimer);
+      msg.fadeTimer=setTimeout(()=>{msg.className="feedback";msg.textContent="";},2500);
+    }
+    function selectedDigit(){
+      const selected=digitInputs.find(input=>input.checked);
+      return selected?selected.value:null;
+    }
+    function render(){
+      cells.forEach((cell,i)=>{
+        cell.classList.toggle("on",!!state[i]);
+        cell.tabIndex=i===focusedIndex?0:-1;
+        cell.setAttribute("aria-selected",state[i]?"true":"false");
+      });
+      live.textContent=toText(state);
+      submitBtn.disabled=!state.some(Boolean)||selectedDigit()===null||submitting;
+    }
+    digitInputs.forEach(input=>input.addEventListener("change",render));
+
+    function focusCell(index){
+      focusedIndex=Math.max(0,Math.min(COLS*ROWS-1,index));
+      cells.forEach((cell,i)=>cell.tabIndex=i===focusedIndex?0:-1);
+      cells[focusedIndex].focus();
+    }
+    function toggleCell(index){state[index]=state[index]?0:1;render();}
+    function cellAt(event){
+      const element=document.elementFromPoint(event.clientX,event.clientY);
+      return element&&element.classList.contains("c")?Number(element.dataset.i):null;
+    }
+    gridEl.addEventListener("pointerdown",event=>{
+      const i=cellAt(event);if(i===null)return;
+      paintVal=mode==="erase"?0:1;state[i]=paintVal;focusedIndex=i;render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+    gridEl.addEventListener("pointermove",event=>{
+      if(paintVal===null)return;
+      const i=cellAt(event);
+      if(i!==null&&state[i]!==paintVal){state[i]=paintVal;render();}
+    });
+    ["pointerup","pointercancel"].forEach(type=>gridEl.addEventListener(type,()=>{paintVal=null;}));
+
+    function setMode(next){
+      mode=next;
+      document.getElementById("draw-mode").classList.toggle("active",mode==="draw");
+      document.getElementById("erase-mode").classList.toggle("active",mode==="erase");
+      document.getElementById("draw-mode").setAttribute("aria-pressed",mode==="draw");
+      document.getElementById("erase-mode").setAttribute("aria-pressed",mode==="erase");
+    }
+    document.getElementById("draw-mode").onclick=()=>setMode("draw");
+    document.getElementById("erase-mode").onclick=()=>setMode("erase");
+    document.getElementById("clear").onclick=()=>{
+      if(!state.some(Boolean)){feedback("Grid is already empty.");return;}
+      state.fill(0);render();feedback("Grid cleared.");
+    };
+    submitBtn.onclick=async()=>{
+      if(submitting)return;
+      if(!state.some(Boolean)){feedback("Draw something before submitting.",true);return;}
+      const digit=selectedDigit();
+      if(digit===null){feedback("Choose the digit you drew.",true);return;}
+      submitting=true;submitBtn.disabled=true;submitBtn.textContent="Submitting...";
+      try{
+        const response=await fetch(API_URL,{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({grid:state.slice(),digit:Number(digit)})
+        });
+        if(!response.ok){
+          let detail="";
+          try{const body=await response.json();detail=body.message||body.error||body.detail||"";}catch(error){}
+          throw new Error(detail||`Submission failed (${response.status}).`);
+        }
+        state.fill(0);digitInputs.forEach(input=>input.checked=false);
+        render();feedback("Pattern submitted. Thank you!");
+      }catch(error){
+        feedback(error.message||"The pattern could not be submitted.",true);
+      }finally{
+        submitting=false;submitBtn.textContent="Submit pattern";render();
+      }
+    };
+    gridEl.addEventListener("keydown",event=>{
+      const row=Math.floor(focusedIndex/COLS),col=focusedIndex%COLS;
+      let next=focusedIndex;
+      if(event.key==="ArrowRight")next=row*COLS+Math.min(COLS-1,col+1);
+      else if(event.key==="ArrowLeft")next=row*COLS+Math.max(0,col-1);
+      else if(event.key==="ArrowDown")next=Math.min(ROWS-1,row+1)*COLS+col;
+      else if(event.key==="ArrowUp")next=Math.max(0,row-1)*COLS+col;
+      else if(event.key===" "){event.preventDefault();toggleCell(focusedIndex);return;}
+      else if(event.key==="Enter"){event.preventDefault();submitBtn.click();return;}
+      else return;
+      event.preventDefault();focusCell(next);
+    });
+    document.addEventListener("keydown",event=>{
+      const active=document.activeElement;
+      const isTyping=active&&["INPUT","TEXTAREA","SELECT"].includes(active.tagName);
+      if(isTyping)return;
+      if(event.key.toLowerCase()==="c"){event.preventDefault();document.getElementById("clear").click();}
+      if(event.key==="Enter"&&!event.target.closest?.("#grid")){event.preventDefault();submitBtn.click();}
+    });
+    render();
+  </script>
+</body>
+</html>
