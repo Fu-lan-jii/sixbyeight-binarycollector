@@ -123,6 +123,7 @@
     }
     .status-area span{display:block;font-size:.78rem;line-height:1.45;color:#202337}
     .feedback{min-height:22px;color:#202337;font-weight:700}
+    .feedback.success{color:#16803c}
     .feedback.error{color:var(--warning)}
     .feedback.show{animation:fade 2.5s ease forwards}
     @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
@@ -236,9 +237,9 @@
     function toText(drawing){
       return Array.from({length:ROWS},(_,row)=>drawing.slice(row*COLS,row*COLS+COLS).join("")).join("\n");
     }
-    function feedback(text,isError=false){
+    function feedback(text,isError=false,isSuccess=false){
       msg.textContent=text;
-      msg.className="feedback"+(isError?" error":"")+" show";
+      msg.className="feedback"+(isError?" error":isSuccess?" success":"")+" show";
       clearTimeout(msg.fadeTimer);
       msg.fadeTimer=setTimeout(()=>{msg.className="feedback";msg.textContent="";},2500);
     }
@@ -301,7 +302,7 @@
       try{
         await window.supabaseCollector.insert({grid:state.slice(),digit:Number(digit)});
         state.fill(0);digitInputs.forEach(input=>input.checked=false);
-        render();feedback("Pattern submitted. Thank you!");
+        render();feedback("Pattern sent",false,true);
       }catch(error){
         feedback(error.message||"The pattern could not be submitted.",true);
       }finally{

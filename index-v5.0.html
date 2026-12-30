@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>6x8 Digit Recognizer - V5</title>
   <style>
-    :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--mute:#6b6a64;--line:#d8d6cd;--on:#1c1c1a;--off:#fff;--accent:#2f6fed;--accent-ink:#fff;--warning:#b42318;box-sizing:border-box;color-scheme:light}
+    :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--mute:#6b6a64;--line:#d8d6cd;--on:#1c1c1a;--off:#fff;--accent:#2f6fed;--accent-ink:#fff;--warning:#b42318;--success:#16803c;box-sizing:border-box;color-scheme:light}
     @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;color-scheme:dark}}
     :root[data-theme="dark"]{--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;color-scheme:dark}
     *{box-sizing:border-box}
@@ -39,6 +39,7 @@
     pre{width:100%;min-height:170px;margin:0;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre}
     .hint,.privacy{font-size:.85rem;color:var(--mute)}
     .feedback{min-height:24px;color:var(--accent)}
+    .feedback.success{color:var(--success);font-weight:800}
     .feedback.error{color:var(--warning)}
     .feedback.show{animation:fade 2.5s ease forwards}
     @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
@@ -264,11 +265,11 @@
       return Array.from({length:ROWS},(_,row)=>drawing.slice(row*COLS,row*COLS+COLS).join("")).join("\n");
     }
 
-    function feedback(text,isError=false){
+    function feedback(text,isError=false,isSuccess=false){
       msg.textContent=text;
-      msg.className="feedback"+(isError?" error":"")+" show";
+      msg.className="feedback"+(isError?" error":isSuccess?" success":"")+" show";
       clearTimeout(msg.fadeTimer);
-      msg.fadeTimer=setTimeout(()=>{msg.className="feedback";msg.textContent="";},2500);
+      msg.fadeTimer=setTimeout(()=>{msg.className="feedback";msg.textContent="";},4000);
     }
 
     function templateGrid(rows){
@@ -508,7 +509,7 @@
       submitting=true;submitBtn.disabled=true;submitBtn.textContent="Submitting...";
       try{
         await window.supabaseCollector.insert({grid:state.slice(),digit:prediction.digit,confidence:prediction.confidence,recognized:true});
-        state.fill(0);blankAsZero=false;render();feedback(`Pattern submitted as digit ${prediction.digit}.`);
+        state.fill(0);blankAsZero=false;render();feedback("Pattern sent",false,true);
       }catch(error){
         feedback(error.message||"The pattern could not be submitted.",true);
       }finally{
