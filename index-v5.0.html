@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Digit Recognizer - V5</title>
+  <style>
+    :root{--bg:#f6f5f1;--card:#fff;--ink:#1c1c1a;--mute:#6b6a64;--line:#d8d6cd;--on:#1c1c1a;--off:#fff;--accent:#2f6fed;--accent-ink:#fff;--warning:#b42318;box-sizing:border-box;color-scheme:light}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;color-scheme:dark}}
+    :root[data-theme="dark"]{--bg:#161615;--card:#212120;--ink:#f1f0ea;--mute:#a09f97;--line:#3a3a37;--on:#f1f0ea;--off:#161615;--accent:#6b9bff;--accent-ink:#0d1a33;--warning:#ff8f86;color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    main{max-width:980px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+    h1{font-size:1.4rem;margin:0}
+    h2{font-size:1rem;margin:0 0 8px}
+    p{margin:4px 0 0;color:var(--mute)}
+    summary{cursor:pointer;color:var(--ink)}
+    .topline{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+    .theme-btn{white-space:nowrap}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .row{display:flex;gap:24px;flex-wrap:nowrap;align-items:flex-start;width:100%}
+    #grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:560px;max-width:calc(100% - 204px);aspect-ratio:6/8;touch-action:none;user-select:none;-webkit-user-select:none;flex:none;border-radius:6px}
+    .c{background:var(--off);border:1px solid var(--line);border-radius:4px;cursor:crosshair;position:relative}
+    .c.on{background:var(--on);border-color:var(--on)}
+    .c:hover::after,.c:focus-visible::after{content:"";position:absolute;inset:-2px;border:2px solid var(--accent);border-radius:5px;pointer-events:none}
+    .c:focus-visible{outline:none}
+    .side{order:0;flex:1;min-width:220px;max-width:300px;display:grid;gap:10px}
+    button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line);transition:transform .08s ease,box-shadow .08s ease,background .12s ease}
+    button:hover:not(:disabled){filter:brightness(.98)}
+    button:active:not(:disabled){transform:translateY(2px);box-shadow:0 0 0 var(--line)}
+    button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .mode{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+    .mode button{border:0;border-radius:0;padding:6px 10px}
+    .mode button.active{background:var(--accent);color:var(--accent-ink)}
+    .mode button:active{transform:translateY(1px);box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+    .grid-controls{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .action-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+    pre{width:100%;min-height:170px;margin:0;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre}
+    .hint,.privacy{font-size:.85rem;color:var(--mute)}
+    .feedback{min-height:24px;color:var(--accent)}
+    .feedback.error{color:var(--warning)}
+    .feedback.show{animation:fade 2.5s ease forwards}
+    @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+    .recognition{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:16px}
+    .detected{width:112px;height:112px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+    #detected-digit{font-size:4.5rem;font-weight:800;line-height:1}
+    .confidence{font-size:.9rem;color:var(--mute);margin-top:6px}
+    .confidence-track{height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:8px}
+    #confidence-bar{height:100%;width:0;background:var(--accent);transition:width .18s ease}
+    @media (max-width:760px){.row{flex-wrap:wrap}#grid{width:100%;max-width:560px}.recognition{grid-template-columns:92px 1fr}.detected{width:92px;height:92px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topline">
+      <div>
+        <h1>6x8 Digit Recognizer</h1>
+        <p>Draw a digit and it will be recognized automatically.</p>
+      </div>
+      <button class="theme-btn" id="theme" type="button" aria-label="Switch to dark theme">Dark theme</button>
+    </div>
+
+    <details class="hint">
+      <summary>How it works</summary>
+      <p>Draw 0–9 using classic, 7-segment, micro, chunky, stencil, or dice-pip styles. The detected number updates after each stroke.</p>
+    </details>
+
+    <section class="card row">
+      <div>
+        <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+        <div class="grid-controls">
+          <div class="mode" aria-label="Drawing mode">
+            <button id="draw-mode" class="active" type="button" aria-pressed="true">Draw</button>
+            <button id="erase-mode" type="button" aria-pressed="false">Erase</button>
+          </div>
+          <button id="clear" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="side">
+        <div>
+          <h2>Current drawing</h2>
+          <pre id="live" aria-label="Current grid as digits"></pre>
+        </div>
+        <div class="action-row">
+          <button class="primary" id="submit" disabled>Submit pattern</button>
+        </div>
+        <div class="hint">Keyboard: arrows move, Space toggles, Enter submits, C clears.</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="detected-heading">
+      <h2 id="detected-heading">Detected number</h2>
+      <div class="recognition">
+        <div class="detected" aria-live="polite">
+          <span id="detected-digit">—</span>
+        </div>
+        <div>
+          <strong id="prediction-label">Waiting for a digit</strong>
+          <div class="confidence" id="confidence">Draw in the grid to begin.</div>
+          <div class="confidence-track" aria-hidden="true"><div id="confidence-bar"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="feedback" id="msg" role="status" aria-live="polite"></div>
+      <p class="privacy">The automatically detected digit and 48 grid values are submitted. No name or account information is requested or stored by this page.</p>
+    </section>
+  </main>
+  <script src="supabase-client.js"></script>
+  <script>
+    const COLS=6,ROWS=8;
+    const state=new Array(COLS*ROWS).fill(0);
+    let paintVal=null,mode="draw",focusedIndex=0,submitting=false;
+    let blankAsZero=false;
+    const gridEl=document.getElementById("grid");
+    const live=document.getElementById("live");
+    const msg=document.getElementById("msg");
+    const submitBtn=document.getElementById("submit");
+    const detectedDigit=document.getElementById("detected-digit");
+    const predictionLabel=document.getElementById("prediction-label");
+    const confidenceText=document.getElementById("confidence");
+    const confidenceBar=document.getElementById("confidence-bar");
+    const cells=[];
+
+    const DIGIT_TEMPLATES={
+      0:["011110","110011","110011","110011","110011","110011","110011","011110"],
+      1:["001100","011000","001100","001100","001100","001100","001100","011110"],
+      2:["011110","110011","000011","000110","001100","011000","110000","111111"],
+      3:["011110","110011","000011","001110","000011","000011","110011","011110"],
+      4:["000110","001110","011110","110110","110110","111111","000110","000110"],
+      5:["111111","110000","110000","111110","000011","000011","110011","011110"],
+      6:["011110","110000","110000","111110","110011","110011","110011","011110"],
+      7:["111111","000011","000110","001100","001100","011000","011000","011000"],
+      8:["011110","110011","110011","011110","110011","110011","110011","011110"],
+      9:["011110","110011","110011","110011","011111","000011","000011","011110"]
+    };
+    const DIGIT_8_VARIANTS=[
+      ["011110","110011","110011","011110","110011","110011","110011","011110"],
+      ["011100","110110","110011","011110","110011","110011","110110","011100"],
+      ["111110","110011","110011","011110","110011","110011","110011","111110"],
+      ["011110","111111","110011","011110","110011","111111","110011","011110"]
+    ];
+    const SEVEN_SEGMENT_TEMPLATES={
+      0:["011111","110011","110011","110011","110011","110011","110011","011110"],
+      1:["000110","001110","000110","000110","000110","000110","000110","001111"],
+      2:["011110","110011","000011","001110","011000","110000","110011","111111"],
+      3:["111110","000011","000011","011110","000011","000011","110011","011110"],
+      4:["110011","110011","110011","111111","000011","000011","000011","000011"],
+      5:["111111","110000","110000","111110","000011","000011","110011","011110"],
+      6:["011110","110000","110000","111110","110011","110011","110011","011110"],
+      7:["111111","000011","000110","001100","001100","011000","011000","011000"],
+      8:["011110","110011","110011","011110","110011","110011","110011","011110"],
+      9:["011110","110011","110011","011111","000011","000011","000011","011110"]
+    };
+    const MICRO_PIXEL_TEMPLATES={
+      0:["000000","011110","110011","110011","110011","110011","011110","000000"],
+      1:["000000","001100","011100","001100","001100","001100","011110","000000"],
+      2:["000000","011110","110011","000110","011000","110000","111111","000000"],
+      3:["000000","011110","110011","001110","000011","110011","011110","000000"],
+      4:["000000","000110","001110","011110","110110","111111","000110","000000"],
+      5:["000000","111111","110000","111110","000011","110011","011110","000000"],
+      6:["000000","011110","110000","111110","110011","110011","011110","000000"],
+      7:["000000","111111","000011","000110","001100","011000","011000","000000"],
+      8:["000000","011110","110011","011110","110011","110011","011110","000000"],
+      9:["000000","011110","110011","110011","011111","000011","011110","000000"]
+    };
+    const SEVEN_SEGMENT_VARIANTS={
+      2:["111111","000011","000011","111111","110000","110000","111111","000000"],
+      4:["110011","110011","110011","111111","000011","000011","000011","000000"],
+      8:["111111","110011","110011","111111","110011","110011","111111","000000"]
+    };
+    const MICRO_PIXEL_VARIANTS={
+      4:["000000","010010","010010","011110","000010","000010","000000","000000"],
+      8:["000000","011100","110110","011100","110110","110110","011100","000000"]
+    };
+    const ROUNDED_PIXEL_TEMPLATES={
+      1:["000000","001100","011100","001100","001100","001100","011110","000000"],
+      2:["000000","011100","010010","000010","000100","001000","011110","000000"],
+      3:["000000","011100","010010","000110","000010","010010","011100","000000"],
+      4:["000000","000110","001010","010010","011111","000010","000010","000000"],
+      5:["000000","011110","010000","011100","000010","010010","011100","000000"],
+      6:["000000","001110","010000","011100","010010","010010","011100","000000"],
+      7:["000000","011110","000010","000100","001000","001000","001000","000000"],
+      8:["000000","011100","010010","011100","010010","010010","011100","000000"],
+      9:["000000","011100","010010","011110","000010","010010","011100","000000"],
+      0:["000000","011100","010010","010010","010010","010010","011100","000000"]
+    };
+    const SIMPLE_SEGMENT_TEMPLATES={
+      1:["000000","000010","000010","000010","000010","000010","000010","000000"],
+      2:["000000","011110","000010","011110","010000","010000","011110","000000"],
+      3:["000000","011110","000010","011110","000010","000010","011110","000000"],
+      4:["000000","010010","010010","011110","000010","000010","000010","000000"],
+      5:["000000","011110","010000","011110","000010","000010","011110","000000"],
+      6:["000000","011110","010000","011110","010010","010010","011110","000000"],
+      7:["000000","011110","000010","000010","000010","000010","000010","000000"],
+      8:["000000","011110","010010","011110","010010","010010","011110","000000"],
+      9:["000000","011110","010010","011110","000010","000010","011110","000000"],
+      0:["000000","011110","010010","010010","010010","010010","011110","000000"]
+    };
+    const MICRO_DIGIT_TEMPLATES={
+      1:["000000","000000","001000","011000","001000","001000","011100","000000"],
+      2:["000000","000000","011100","000100","011100","010000","011100","000000"],
+      3:["000000","000000","011100","000100","011100","000100","011100","000000"],
+      4:["000000","000000","010100","010100","011100","000100","000100","000000"],
+      5:["000000","000000","011100","010000","011100","000100","011100","000000"],
+      6:["000000","000000","011100","010000","011100","010100","011100","000000"],
+      7:["000000","000000","011100","000100","000100","000100","000100","000000"],
+      8:["000000","000000","011100","010100","011100","010100","011100","000000"],
+      9:["000000","000000","011100","010100","011100","000100","011100","000000"],
+      0:["000000","000000","011100","010100","010100","010100","011100","000000"]
+    };
+    const CHUNKY_BLOCK_TEMPLATES={
+      1:["001100","011100","111100","001100","001100","001100","111111","111111"],
+      2:["111111","111111","000011","001111","111100","110000","111111","111111"],
+      3:["111111","111111","000011","001111","001111","000011","111111","111111"],
+      4:["110011","110011","110011","111111","111111","000011","000011","000011"],
+      5:["111111","111111","110000","111111","111111","000011","111111","111111"],
+      6:["111111","111111","110000","111111","111111","110011","111111","111111"],
+      7:["111111","111111","000011","000110","001100","001100","001100","001100"],
+      8:["111111","111111","110011","111111","111111","110011","111111","111111"],
+      9:["111111","111111","110011","111111","111111","000011","111111","111111"],
+      0:["111111","111111","110011","110011","110011","110011","111111","111111"]
+    };
+    const STENCIL_SCI_FI_TEMPLATES={
+      1:["000000","001100","010100","000100","000000","000100","000100","001110"],
+      2:["000000","011110","000000","000010","001100","010000","000000","011110"],
+      3:["000000","011110","000000","000010","001100","000010","000000","011110"],
+      4:["000000","010010","010010","000000","011110","000010","000010","000000"],
+      5:["000000","011110","010000","000000","011110","000010","000000","011110"],
+      6:["000000","011110","010000","000000","011110","010010","000000","011110"],
+      7:["000000","011110","000000","000010","000100","000000","001000","001000"],
+      8:["000000","011110","010010","000000","011110","010010","000000","011110"],
+      9:["000000","011110","010010","000000","011110","000010","000000","011110"],
+      0:["000000","011110","010010","010010","000000","010010","010010","011110"]
+    };
+    const DICE_PIP_TEMPLATES={
+      1:["000000","000000","000000","001100","001100","000000","000000","000000"],
+      2:["000000","110000","110000","000000","000000","000011","000011","000000"],
+      3:["000000","110000","110000","001100","001100","000011","000011","000000"],
+      4:["000000","110011","110011","000000","000000","110011","110011","000000"],
+      5:["000000","110011","110011","001100","001100","110011","110011","000000"],
+      6:["000000","110011","110011","110011","110011","110011","110011","000000"],
+      7:["000000","110011","110011","111111","111111","110011","110011","000000"],
+      8:["000000","111111","111111","110011","110011","111111","111111","000000"],
+      9:["000000","111111","111111","111111","111111","111111","111111","000000"],
+      0:["000000","000000","000000","000000","000000","000000","000000","000000"]
+    };
+
+    for(let i=0;i<COLS*ROWS;i++){
+      const cell=document.createElement("div");
+      cell.className="c";
+      cell.dataset.i=i;
+      cell.setAttribute("role","gridcell");
+      cell.setAttribute("aria-rowindex",String(Math.floor(i/COLS)+1));
+      cell.setAttribute("aria-colindex",String(i%COLS+1));
+      cell.tabIndex=i===0?0:-1;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing){
+      return Array.from({length:ROWS},(_,row)=>drawing.slice(row*COLS,row*COLS+COLS).join("")).join("\n");
+    }
+
+    function feedback(text,isError=false){
+      msg.textContent=text;
+      msg.className="feedback"+(isError?" error":"")+" show";
+      clearTimeout(msg.fadeTimer);
+      msg.fadeTimer=setTimeout(()=>{msg.className="feedback";msg.textContent="";},2500);
+    }
+
+    function templateGrid(rows){
+      return rows.join("").split("").map(Number);
+    }
+
+    function normalizeGrid(grid){
+      const points=[];
+      grid.forEach((value,index)=>{if(value)points.push({x:index%COLS,y:Math.floor(index/COLS)});});
+      if(!points.length)return new Array(COLS*ROWS).fill(0);
+      const xs=points.map(point=>point.x),ys=points.map(point=>point.y);
+      const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+      const width=Math.max(1,maxX-minX),height=Math.max(1,maxY-minY);
+      const output=new Array(COLS*ROWS).fill(0);
+      points.forEach(point=>{
+        const x=Math.round((point.x-minX)/width*4)+1;
+        const y=Math.round((point.y-minY)/height*7);
+        output[y*COLS+x]=1;
+      });
+      return output;
+    }
+
+    function diceScore(a,b){
+      let intersection=0,unionA=0,unionB=0;
+      for(let i=0;i<a.length;i++){
+        unionA+=a[i];unionB+=b[i];
+        if(a[i]&&b[i])intersection++;
+      }
+      return unionA+unionB?2*intersection/(unionA+unionB):0;
+    }
+
+    function shiftedScore(input,template){
+      let best=0;
+      for(let dy=-1;dy<=1;dy++){
+        for(let dx=-1;dx<=1;dx++){
+          const shifted=new Array(COLS*ROWS).fill(0);
+          template.forEach((value,index)=>{
+            if(!value)return;
+            const x=index%COLS+dx,y=Math.floor(index/COLS)+dy;
+            if(x>=0&&x<COLS&&y>=0&&y<ROWS)shifted[y*COLS+x]=1;
+          });
+          best=Math.max(best,diceScore(input,shifted));
+        }
+      }
+      return best;
+    }
+
+    function digitFeatureScore(grid,digit){
+      if(digit!==8)return 0;
+      let upperSides=0,middle=0,lowerSides=0;
+      for(let y=0;y<ROWS;y++){
+        const left=grid[y*COLS+1]||grid[y*COLS+2];
+        const right=grid[y*COLS+4]||grid[y*COLS+3];
+        if(y<3)upperSides+=left&&right?1:0;
+        if(y>=3&&y<=4)middle+=grid[y*COLS+2]&&grid[y*COLS+3]?1:0;
+        if(y>=5)lowerSides+=left&&right?1:0;
+      }
+      if(middle<1||upperSides<1||lowerSides<1)return 0;
+      return 0.12;
+    }
+
+    function recognize(){
+      const activeCount=state.reduce((sum,value)=>sum+value,0);
+      if(activeCount===0){
+        if(blankAsZero){
+          detectedDigit.textContent="0";
+          predictionLabel.textContent="Recognized as 0";
+          confidenceText.textContent="Blank 6×8 grid · dice-pip style";
+          confidenceBar.style.width="100%";
+          return {digit:0,confidence:1};
+        }
+        detectedDigit.textContent="—";
+        predictionLabel.textContent="Waiting for a digit";
+        confidenceText.textContent="Draw in the grid to begin.";
+        confidenceBar.style.width="0%";
+        return null;
+      }
+      if(activeCount<4){
+        detectedDigit.textContent="?";
+        predictionLabel.textContent="Too little to recognize";
+        confidenceText.textContent="Add more strokes to the drawing.";
+        confidenceBar.style.width="15%";
+        return null;
+      }
+
+      const normalized=normalizeGrid(state);
+      let best=null,runnerUp=0;
+      let bestStyleMatch=null;
+      let exactStyleMatch=null;
+      const styleVariants=[...Object.entries(SEVEN_SEGMENT_VARIANTS),...Object.entries(MICRO_PIXEL_VARIANTS)];
+      const allStyleTemplates=[
+        ...styleVariants,
+        ...Object.entries(ROUNDED_PIXEL_TEMPLATES),
+        ...Object.entries(SIMPLE_SEGMENT_TEMPLATES),
+        ...Object.entries(MICRO_DIGIT_TEMPLATES),
+        ...Object.entries(CHUNKY_BLOCK_TEMPLATES),
+        ...Object.entries(STENCIL_SCI_FI_TEMPLATES),
+        ...Object.entries(DICE_PIP_TEMPLATES)
+      ];
+      allStyleTemplates.forEach(([digit,rows])=>{
+        const template=templateGrid(rows);
+        const score=Math.max(
+          shiftedScore(normalized,normalizeGrid(template)),
+          shiftedScore(normalized,template)
+        );
+        if(!exactStyleMatch||score>exactStyleMatch.score){
+          exactStyleMatch={digit:Number(digit),score};
+        }
+      });
+      Object.entries(DIGIT_TEMPLATES).forEach(([digit,rows])=>{
+        const template=templateGrid(rows);
+        const normalizedTemplate=normalizeGrid(template);
+        let score=Math.max(
+          shiftedScore(normalized,normalizedTemplate),
+          shiftedScore(normalized,template)*0.72
+        );
+        if(Number(digit)===8){
+          score=Math.max(score,...DIGIT_8_VARIANTS.map(variantRows=>{
+            const variantTemplate=templateGrid(variantRows);
+            return shiftedScore(normalized,variantTemplate);
+          }));
+        }
+        const segmentTemplate=templateGrid(SEVEN_SEGMENT_TEMPLATES[digit]);
+        const microTemplate=templateGrid(MICRO_PIXEL_TEMPLATES[digit]);
+        const roundedTemplate=templateGrid(ROUNDED_PIXEL_TEMPLATES[digit]);
+        const simpleSegmentTemplate=templateGrid(SIMPLE_SEGMENT_TEMPLATES[digit]);
+        const microDigitTemplate=templateGrid(MICRO_DIGIT_TEMPLATES[digit]);
+        const chunkyTemplate=templateGrid(CHUNKY_BLOCK_TEMPLATES[digit]);
+        const stencilTemplate=templateGrid(STENCIL_SCI_FI_TEMPLATES[digit]);
+        const diceTemplate=templateGrid(DICE_PIP_TEMPLATES[digit]);
+        let styleMatch=Math.max(
+          shiftedScore(normalized,normalizeGrid(segmentTemplate))*0.92,
+          shiftedScore(normalized,normalizeGrid(microTemplate))*0.96,
+          shiftedScore(normalized,segmentTemplate)*0.88,
+          shiftedScore(normalized,microTemplate)*0.90,
+          shiftedScore(normalized,normalizeGrid(roundedTemplate))*0.98,
+          shiftedScore(normalized,normalizeGrid(simpleSegmentTemplate))*0.98,
+          shiftedScore(normalized,normalizeGrid(microDigitTemplate))*0.98,
+          shiftedScore(normalized,normalizeGrid(chunkyTemplate))*0.98,
+          shiftedScore(normalized,normalizeGrid(stencilTemplate))*0.98,
+          shiftedScore(normalized,normalizeGrid(diceTemplate))*0.98
+        );
+        (SEVEN_SEGMENT_VARIANTS[digit]?[SEVEN_SEGMENT_VARIANTS[digit]]:[]).forEach(rows=>{
+          styleMatch=Math.max(styleMatch,shiftedScore(normalized,templateGrid(rows))*0.96);
+        });
+        (MICRO_PIXEL_VARIANTS[digit]?[MICRO_PIXEL_VARIANTS[digit]]:[]).forEach(rows=>{
+          styleMatch=Math.max(styleMatch,shiftedScore(normalized,templateGrid(rows))*0.96);
+        });
+        if(!bestStyleMatch||styleMatch>bestStyleMatch.score){
+          bestStyleMatch={digit:Number(digit),score:styleMatch};
+        }
+        score=Math.max(
+          score,
+          styleMatch
+        );
+        if(!best||score>best.score){runnerUp=best?best.score:0;best={digit:Number(digit),score};}
+        else if(score>runnerUp)runnerUp=score;
+      });
+
+      if(exactStyleMatch&&exactStyleMatch.score>=0.78){
+        if(exactStyleMatch.score>best.score+0.015){
+          best={digit:exactStyleMatch.digit,score:exactStyleMatch.score};
+        }
+      }
+
+      const confidence=Math.max(0,Math.min(99,Math.round(best.score*100)));
+      const margin=best.score-runnerUp;
+      const acceptedStyleMatch=bestStyleMatch&&bestStyleMatch.digit===best.digit&&bestStyleMatch.score>=0.50;
+      if(!acceptedStyleMatch&&(confidence<42||margin<0.025)){
+        detectedDigit.textContent="?";
+        predictionLabel.textContent="Unclear drawing";
+        confidenceText.textContent="Try smoothing or redrawing the shape.";
+        confidenceBar.style.width=`${confidence}%`;
+        return null;
+      }
+      detectedDigit.textContent=String(best.digit);
+      predictionLabel.textContent=`Recognized as ${best.digit}`;
+      confidenceText.textContent=`${confidence}% confidence · next match ${Math.round(runnerUp*100)}%`;
+      confidenceBar.style.width=`${confidence}%`;
+      return {digit:best.digit,confidence:confidence/100};
+    }
+
+    function render(){
+      cells.forEach((cell,i)=>{
+        cell.classList.toggle("on",!!state[i]);
+        cell.tabIndex=i===focusedIndex?0:-1;
+        cell.setAttribute("aria-selected",state[i]?"true":"false");
+      });
+      live.textContent=toText(state);
+      const prediction=recognize();
+      submitBtn.disabled=(!state.some(Boolean)&&!blankAsZero)||submitting||!prediction;
+    }
+
+    function focusCell(index){
+      focusedIndex=Math.max(0,Math.min(COLS*ROWS-1,index));
+      cells.forEach((cell,i)=>cell.tabIndex=i===focusedIndex?0:-1);
+      cells[focusedIndex].focus();
+    }
+
+    function toggleCell(index){blankAsZero=false;state[index]=state[index]?0:1;render();}
+    function cellAt(event){
+      const element=document.elementFromPoint(event.clientX,event.clientY);
+      return element&&element.classList.contains("c")?Number(element.dataset.i):null;
+    }
+
+    gridEl.addEventListener("pointerdown",event=>{
+      const i=cellAt(event);if(i===null)return;
+      blankAsZero=false;
+      paintVal=mode==="erase"?0:1;state[i]=paintVal;focusedIndex=i;render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+    gridEl.addEventListener("pointermove",event=>{
+      if(paintVal===null)return;
+      const i=cellAt(event);
+      if(i!==null&&state[i]!==paintVal){state[i]=paintVal;render();}
+    });
+    ["pointerup","pointercancel"].forEach(type=>gridEl.addEventListener(type,()=>{paintVal=null;}));
+
+    function setMode(next){
+      mode=next;
+      document.getElementById("draw-mode").classList.toggle("active",mode==="draw");
+      document.getElementById("erase-mode").classList.toggle("active",mode==="erase");
+      document.getElementById("draw-mode").setAttribute("aria-pressed",mode==="draw");
+      document.getElementById("erase-mode").setAttribute("aria-pressed",mode==="erase");
+    }
+    document.getElementById("draw-mode").onclick=()=>setMode("draw");
+    document.getElementById("erase-mode").onclick=()=>setMode("erase");
+    document.getElementById("clear").onclick=()=>{
+      if(!state.some(Boolean)){blankAsZero=true;render();feedback("Blank grid recognized as 0.");return;}
+      state.fill(0);blankAsZero=true;render();feedback("Grid cleared.");
+    };
+
+    submitBtn.onclick=async()=>{
+      if(submitting)return;
+      const prediction=recognize();
+      if(!prediction){feedback("Draw a recognizable digit before submitting.",true);return;}
+      submitting=true;submitBtn.disabled=true;submitBtn.textContent="Submitting...";
+      try{
+        await window.supabaseCollector.insert({grid:state.slice(),digit:prediction.digit,confidence:prediction.confidence,recognized:true});
+        state.fill(0);blankAsZero=false;render();feedback(`Pattern submitted as digit ${prediction.digit}.`);
+      }catch(error){
+        feedback(error.message||"The pattern could not be submitted.",true);
+      }finally{
+        submitting=false;submitBtn.textContent="Submit pattern";render();
+      }
+    };
+
+    gridEl.addEventListener("keydown",event=>{
+      const row=Math.floor(focusedIndex/COLS),col=focusedIndex%COLS;
+      let next=focusedIndex;
+      if(event.key==="ArrowRight")next=row*COLS+Math.min(COLS-1,col+1);
+      else if(event.key==="ArrowLeft")next=row*COLS+Math.max(0,col-1);
+      else if(event.key==="ArrowDown")next=Math.min(ROWS-1,row+1)*COLS+col;
+      else if(event.key==="ArrowUp")next=Math.max(0,row-1)*COLS+col;
+      else if(event.key===" "){event.preventDefault();toggleCell(focusedIndex);return;}
+      else if(event.key==="Enter"){event.preventDefault();submitBtn.click();return;}
+      else return;
+      event.preventDefault();focusCell(next);
+    });
+
+    document.addEventListener("keydown",event=>{
+      const active=document.activeElement;
+      const isTyping=active&&["INPUT","TEXTAREA","SELECT"].includes(active.tagName);
+      if(isTyping)return;
+      if(event.key.toLowerCase()==="c"){event.preventDefault();document.getElementById("clear").click();}
+      if(event.key==="Enter"&&!event.target.closest?.("#grid")){event.preventDefault();submitBtn.click();}
+    });
+
+    const themeBtn=document.getElementById("theme");
+    function applyTheme(theme){
+      document.documentElement.dataset.theme=theme;
+      try{localStorage.setItem("grid-theme",theme);}catch(error){}
+      const dark=theme==="dark";
+      themeBtn.textContent=dark?"Light theme":"Dark theme";
+      themeBtn.setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");
+    }
+    let storedTheme="";
+    try{storedTheme=localStorage.getItem("grid-theme")||"";}catch(error){}
+    applyTheme(storedTheme==="dark"?"dark":"light");
+    themeBtn.onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+    render();
+  </script>
+</body>
+</html>

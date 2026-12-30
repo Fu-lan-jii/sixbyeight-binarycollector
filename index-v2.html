@@ -124,7 +124,7 @@
       <p class="privacy">Samples are stored only in this browser.</p>
     </section>
   </main>
-
+  <script src="supabase-client.js"></script>
   <script>
     const COLS=6,ROWS=8;
     const state=new Array(COLS*ROWS).fill(0);
@@ -361,15 +361,22 @@
       });
     };
 
-    saveBtn.onclick=()=>{
+    saveBtn.onclick=async()=>{
       if(!state.some(Boolean)){feedback("Draw something before saving.",true);return;}
       const label=document.getElementById("label-input").value.trim();
-      samples.push({grid:state.slice(),label});
+      const sample=state.slice();
+      samples.push({grid:sample,label});
       persist();
       flashIndex=samples.length-1;
       state.fill(0);
       document.getElementById("label-input").value="";
       render();
+      try{
+        await window.supabaseCollector.insert({grid:sample,label});
+      }catch(error){
+        feedback(`Saved locally. ${error.message}`,true);
+        return;
+      }
       setUndo("Sample saved.",()=>{
         const removed=samples.pop();
         if(removed)persist();

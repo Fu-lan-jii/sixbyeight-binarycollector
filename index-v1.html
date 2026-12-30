@@ -59,6 +59,7 @@
       <div class="hint" id="msg" style="margin-top:8px"></div>
     </section>
   </main>
+  <script src="supabase-client.js"></script>
   <script>
     const COLS=6,ROWS=8;
     const state=new Array(COLS*ROWS).fill(0);
@@ -145,15 +146,21 @@
       render();
     };
 
-    document.getElementById("save").onclick=()=>{
+    document.getElementById("save").onclick=async()=>{
       if(!state.some(Boolean)){
         msg.textContent="Draw something first.";
         return;
       }
-      samples.push(state.slice());
+      const sample=state.slice();
+      samples.push(sample);
       persist();
       state.fill(0);
-      msg.textContent="Sample saved.";
+      try{
+        await window.supabaseCollector.insert({grid:sample});
+        msg.textContent="Sample saved locally and in Supabase.";
+      }catch(error){
+        msg.textContent=`Saved locally. ${error.message}`;
+      }
       render();
     };
 
