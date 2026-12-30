@@ -61,6 +61,9 @@ window.supabaseCollector = {
         const body = await response.json();
         detail = body.message || body.error || body.detail || "";
       } catch (error) {}
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Permission denied. Run supabase/setup.sql in the Supabase SQL editor.");
+      }
       throw new Error(detail || `Supabase submission failed (${response.status}).`);
     }
   }
