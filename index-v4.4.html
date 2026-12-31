@@ -230,6 +230,44 @@
       background: rgba(255, 255, 255, 0.018);
       cursor: crosshair;
       transition: background 60ms linear, box-shadow 60ms linear, backdrop-filter 60ms linear;
+      position: relative;
+    }
+
+    .c::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-right: 2px solid rgba(114, 232, 255, 0.18);
+      border-bottom: 2px solid rgba(114, 232, 255, 0.18);
+      opacity: 0.38;
+      animation: gridline-wave 4.8s ease-in-out infinite;
+      animation-delay: var(--line-delay, 0s);
+    }
+
+    @keyframes gridline-wave {
+      0%, 100% {
+        border-color: rgba(114, 232, 255, 0.18);
+        filter: brightness(0.9);
+        opacity: 0.38;
+        box-shadow: none;
+      }
+      42% {
+        border-color: rgba(199, 238, 255, 0.88);
+        filter: brightness(1.8);
+        opacity: 1;
+        box-shadow:
+          inset 0 0 5px rgba(114, 232, 255, 0.62),
+          0 0 7px rgba(114, 232, 255, 0.52);
+      }
+      58% {
+        border-color: rgba(255, 255, 255, 0.96);
+        filter: brightness(2.2);
+        opacity: 1;
+        box-shadow:
+          inset 0 0 7px rgba(199, 238, 255, 0.78),
+          0 0 10px rgba(114, 232, 255, 0.72);
+      }
     }
 
     .c:nth-child(6n) { border-right: 0; }
@@ -490,7 +528,8 @@
       body::after,
       .live-indicator::before,
       .matrix-frame::before,
-      .matrix-frame::after {
+      .matrix-frame::after,
+      .c::after {
         animation: none;
       }
     }
@@ -625,8 +664,10 @@
         const col = i % COLS;
         const gradientX = (col / (COLS - 1)) * 100;
         const gradientY = (row / (ROWS - 1)) * 100;
+        const lineDelay = (row + col) * 0.055;
         cell.style.setProperty("--gradient-x", `${gradientX}%`);
         cell.style.setProperty("--gradient-y", `${gradientY}%`);
+        cell.style.setProperty("--line-delay", `${lineDelay}s`);
         cell.classList.toggle("on", !!state[i]);
         cell.tabIndex = i === focusedIndex ? 0 : -1;
         cell.setAttribute("aria-selected", state[i] ? "true" : "false");
