@@ -189,11 +189,6 @@
       margin-bottom: 8px;
     }
 
-    .coordinate {
-      color: var(--muted);
-      font: 500 10px/1 "IBM Plex Mono", monospace;
-    }
-
     pre {
       width: 100%;
       height: 134px;
@@ -339,7 +334,6 @@
         <section class="preview">
           <div class="preview-head">
             <h2>Matrix readout</h2>
-            <span class="coordinate" id="coordinate">R01:C01</span>
           </div>
           <pre id="live" aria-label="Current grid as digits"></pre>
         </section>
@@ -385,7 +379,6 @@
     const live = document.getElementById("live");
     const msg = document.getElementById("msg");
     const submitBtn = document.getElementById("submit");
-    const coordinate = document.getElementById("coordinate");
     const digitInputs = Array.from(document.querySelectorAll('input[name="digit"]'));
     const cells = [];
 
@@ -442,9 +435,6 @@
         cell.setAttribute("aria-selected", state[i] ? "true" : "false");
       });
       live.textContent = toText(state);
-      const row = Math.floor(focusedIndex / COLS) + 1;
-      const col = focusedIndex % COLS + 1;
-      coordinate.textContent = `R${String(row).padStart(2, "0")}:C${String(col).padStart(2, "0")}`;
       submitBtn.disabled = !state.some(Boolean) || selectedDigit() === null || submitting;
     }
 
