@@ -40,35 +40,34 @@
       z-index: -2;
       pointer-events: none;
       background:
-        repeating-linear-gradient(115deg, transparent 0 70px, rgba(59, 130, 246, 0.055) 70px 72px, transparent 72px 150px),
-        repeating-linear-gradient(25deg, transparent 0 110px, rgba(255, 42, 133, 0.045) 110px 112px, transparent 112px 220px);
-      animation: neon-stripes 12s ease-in-out infinite alternate;
+        repeating-linear-gradient(115deg, transparent 0 70px, rgba(114, 232, 255, 0.095) 70px 72px, transparent 72px 150px),
+        repeating-linear-gradient(25deg, transparent 0 110px, rgba(255, 42, 133, 0.082) 110px 112px, transparent 112px 220px);
+      animation: neon-stripes 7.5s ease-in-out infinite alternate;
     }
 
     body::after {
       content: "";
       position: fixed;
-      inset: 0;
+      inset: -18%;
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.14), transparent 28%),
-        radial-gradient(circle at 82% 20%, rgba(255, 42, 133, 0.13), transparent 26%),
-        radial-gradient(circle at 50% 50%, transparent 20%, rgba(3, 4, 18, 0.42) 100%);
-      animation: dim-flash 5.5s ease-in-out infinite;
+        radial-gradient(ellipse 28% 18% at 12% 48%, rgba(114, 232, 255, 0.30), transparent 72%),
+        radial-gradient(ellipse 30% 20% at 88% 52%, rgba(255, 42, 133, 0.26), transparent 74%),
+        radial-gradient(ellipse 24% 14% at 50% 50%, rgba(59, 130, 246, 0.16), transparent 70%);
+      filter: saturate(125%) brightness(1.18);
+      animation: light-wave 6s ease-in-out infinite alternate;
     }
 
     @keyframes neon-stripes {
-      0% { transform: translate3d(-1%, 0, 0) scale(1); }
-      100% { transform: translate3d(1.5%, 1%, 0) scale(1.03); }
+      0% { transform: translate3d(-4%, 0, 0) scale(1); }
+      100% { transform: translate3d(4%, 1.5%, 0) scale(1.04); }
     }
 
-    @keyframes dim-flash {
-      0%, 100% { opacity: 0.72; }
-      42% { opacity: 0.5; }
-      48% { opacity: 0.82; }
-      52% { opacity: 0.58; }
-      58% { opacity: 0.76; }
+    @keyframes light-wave {
+      0% { transform: translate3d(-18%, 0, 0) scale(1); opacity: 0.72; }
+      50% { transform: translate3d(0, -1.5%, 0) scale(1.03); opacity: 1; }
+      100% { transform: translate3d(18%, 0, 0) scale(1); opacity: 0.82; }
     }
 
     @keyframes live-pulse {
