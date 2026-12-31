@@ -143,6 +143,7 @@
     .how-panel.open { display: block; }
 
     .workspace {
+      position: relative;
       display: grid;
       grid-template-columns: minmax(420px, 1.25fr) minmax(300px, 0.75fr);
       min-height: 620px;
@@ -156,7 +157,7 @@
     .canvas-panel {
       min-width: 0;
       display: grid;
-      grid-template-rows: 48px 1fr 56px;
+      grid-template-rows: 0 1fr 56px;
       border-right: 1px solid var(--wire);
     }
 
@@ -188,14 +189,19 @@
     }
 
     .canvas-title {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      position: absolute;
+      z-index: 6;
+      left: 50%;
+      top: -31px;
+      width: max-content;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      transform: translateX(-50%);
+      border: 0;
+      padding: 0;
       text-align: center;
       gap: 7px;
-      border-bottom: 1px solid var(--wire);
-      padding: 15px 14px 12px;
     }
 
     .readout {
