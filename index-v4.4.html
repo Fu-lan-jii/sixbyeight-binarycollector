@@ -88,7 +88,7 @@
       min-height: 100vh;
       margin: 0 auto;
       display: grid;
-      grid-template-rows: 58px auto 1fr;
+      grid-template-rows: 58px 58px auto 1fr;
       align-content: center;
       gap: 16px;
     }
@@ -143,7 +143,6 @@
     .how-panel.open { display: block; }
 
     .workspace {
-      position: relative;
       display: grid;
       grid-template-columns: minmax(420px, 1.25fr) minmax(300px, 0.75fr);
       min-height: 620px;
@@ -157,7 +156,7 @@
     .canvas-panel {
       min-width: 0;
       display: grid;
-      grid-template-rows: 0 1fr 56px;
+      grid-template-rows: 1fr 56px;
       border-right: 1px solid var(--wire);
     }
 
@@ -189,19 +188,11 @@
     }
 
     .canvas-title {
-      position: absolute;
-      z-index: 6;
-      left: 50%;
-      top: -31px;
-      width: max-content;
-      height: 48px;
+      height: 58px;
       display: grid;
       place-items: center;
-      transform: translateX(-50%);
-      border: 0;
-      padding: 0;
       text-align: center;
-      gap: 7px;
+      border-bottom: 1px solid var(--wire);
     }
 
     .readout {
@@ -505,7 +496,7 @@
         width: min(100% - 20px, 620px);
         min-height: auto;
         padding: 10px 0 24px;
-        grid-template-rows: 52px auto auto;
+        grid-template-rows: 52px auto 58px auto;
         align-content: start;
       }
       .status-bar { height: 52px; }
@@ -555,12 +546,12 @@
       DRAW A PATTERN / SELECT 0-9 / PRESS ENTER TO SUBMIT
     </div>
 
+    <div class="canvas-title">
+      <h1>6×8 Pattern Collector</h1>
+    </div>
+
     <section class="workspace" aria-label="Pattern collection workspace">
       <div class="canvas-panel">
-        <div class="canvas-title">
-          <h1>6×8 Pattern Collector</h1>
-        </div>
-
         <div class="canvas-stage">
           <div class="matrix-frame">
             <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
