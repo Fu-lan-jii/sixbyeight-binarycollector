@@ -236,7 +236,7 @@
     .c::after {
       content: "";
       position: absolute;
-      inset: 0;
+      inset: -2px;
       pointer-events: none;
       border-right: 2px solid rgba(114, 232, 255, 0.18);
       border-bottom: 2px solid rgba(114, 232, 255, 0.18);
@@ -247,19 +247,28 @@
 
     @keyframes gridline-wave {
       0%, 15%, 100% {
-        border-color: rgba(114, 232, 255, 0.18);
+        border-color: transparent;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,0.12), rgba(114,232,255,0.18) 50%, rgba(255,255,255,0.12)) right / 2px 100% no-repeat,
+          linear-gradient(90deg, rgba(255,255,255,0.12), rgba(114,232,255,0.18) 50%, rgba(255,255,255,0.12)) bottom / 100% 2px no-repeat;
         filter: brightness(0.9);
         opacity: 0.38;
         box-shadow: none;
       }
       18%, 24% {
-        border-color: rgba(199, 238, 255, 0.88);
+        border-color: transparent;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,0.82), rgba(199,238,255,0.96) 50%, rgba(255,255,255,0.82)) right / 2px 100% no-repeat,
+          linear-gradient(90deg, rgba(255,255,255,0.82), rgba(199,238,255,0.96) 50%, rgba(255,255,255,0.82)) bottom / 100% 2px no-repeat;
         filter: brightness(1.8);
         opacity: 1;
         box-shadow: none;
       }
       25%, 31% {
-        border-color: rgba(255, 255, 255, 0.96);
+        border-color: transparent;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,0.96), rgba(114,232,255,1) 50%, rgba(255,255,255,0.96)) right / 2px 100% no-repeat,
+          linear-gradient(90deg, rgba(255,255,255,0.96), rgba(114,232,255,1) 50%, rgba(255,255,255,0.96)) bottom / 100% 2px no-repeat;
         filter: brightness(2.2);
         opacity: 1;
         box-shadow: none;
