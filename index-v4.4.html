@@ -241,7 +241,7 @@
       border-right: 2px solid rgba(114, 232, 255, 0.18);
       border-bottom: 2px solid rgba(114, 232, 255, 0.18);
       opacity: 0.38;
-      animation: gridline-wave 4.8s ease-in-out infinite;
+      animation: gridline-wave 9.6s ease-in-out infinite;
       animation-delay: var(--line-delay, 0s);
     }
 
@@ -664,7 +664,7 @@
         const col = i % COLS;
         const gradientX = (col / (COLS - 1)) * 100;
         const gradientY = (row / (ROWS - 1)) * 100;
-        const lineDelay = (row + col) * 0.035;
+        const lineDelay = (row + col) * 0.11;
         cell.style.setProperty("--gradient-x", `${gradientX}%`);
         cell.style.setProperty("--gradient-y", `${gradientY}%`);
         cell.style.setProperty("--line-delay", `${lineDelay}s`);
