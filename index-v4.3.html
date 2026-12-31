@@ -53,38 +53,6 @@
     }
 
     .topbar-copy { display: grid; gap: 4px; }
-    .topbar-copy p { color: var(--muted); font-size: 12px; }
-    .summary-panel {
-      border: 1px solid var(--line);
-      background: var(--panel);
-    }
-
-    .summary-panel summary {
-      min-height: 38px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 12px;
-      cursor: pointer;
-      list-style: none;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .summary-panel summary::-webkit-details-marker { display: none; }
-    .summary-panel summary::before {
-      content: "+";
-      width: 16px;
-      font: 600 14px/1 "IBM Plex Mono", monospace;
-    }
-    .summary-panel[open] summary::before { content: "-"; }
-    .summary-panel p {
-      border-top: 1px solid var(--line);
-      padding: 9px 12px 10px 36px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
     .workspace {
       display: grid;
       grid-template-columns: minmax(340px, 1.38fr) minmax(280px, 0.62fr);
@@ -345,14 +313,8 @@
     <header class="topbar">
       <div class="topbar-copy">
         <h1>6x8 Pattern Collector</h1>
-        <p>Draw, classify, submit.</p>
       </div>
     </header>
-
-    <details class="summary-panel">
-      <summary>How it works</summary>
-      <p>Click or drag to draw. Choose Draw or Erase, select 0-9, then submit.</p>
-    </details>
 
     <section class="workspace" aria-label="Pattern collection workspace">
       <div class="canvas-panel">
