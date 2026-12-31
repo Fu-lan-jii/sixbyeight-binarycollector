@@ -3,6 +3,7 @@
 6x8 binary grid collection system for an experimental project.
 
 - `index-v5.0.html` recognizes drawn digits automatically and submits the detected digit.
+- `index-v4.4.html` uses the retro-arcade wireframe interface.
 
 ## Supabase setup
 

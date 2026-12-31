@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Pattern Collector - V4.4</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+    :root {
+      --obsidian: #0D0C15;
+      --panel: #141322;
+      --panel-2: #11101C;
+      --wire: #1E1D2E;
+      --ink: #F4F4F6;
+      --muted: #8E8EA0;
+      --magenta: #FF2A85;
+      --amber: #FFB800;
+      --blue: #3B82F6;
+      --cyan: #72E8FF;
+      --error: #FF6A78;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--obsidian);
+      color: var(--ink);
+      font: 500 15px/1.45 "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      z-index: -2;
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(115deg, transparent 0 70px, rgba(59, 130, 246, 0.055) 70px 72px, transparent 72px 150px),
+        repeating-linear-gradient(25deg, transparent 0 110px, rgba(255, 42, 133, 0.045) 110px 112px, transparent 112px 220px);
+      animation: neon-stripes 12s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.14), transparent 28%),
+        radial-gradient(circle at 82% 20%, rgba(255, 42, 133, 0.13), transparent 26%),
+        radial-gradient(circle at 50% 50%, transparent 20%, rgba(3, 4, 18, 0.42) 100%);
+      animation: dim-flash 5.5s ease-in-out infinite;
+    }
+
+    @keyframes neon-stripes {
+      0% { transform: translate3d(-1%, 0, 0) scale(1); }
+      100% { transform: translate3d(1.5%, 1%, 0) scale(1.03); }
+    }
+
+    @keyframes dim-flash {
+      0%, 100% { opacity: 0.72; }
+      42% { opacity: 0.5; }
+      48% { opacity: 0.82; }
+      52% { opacity: 0.58; }
+      58% { opacity: 0.76; }
+    }
+
+    @keyframes live-pulse {
+      0%, 100% { opacity: 0.7; box-shadow: 0 0 7px rgba(255, 184, 0, 0.55); }
+      50% { opacity: 1; box-shadow: 0 0 15px rgba(255, 184, 0, 0.95); }
+    }
+
+    @keyframes frame-breathe {
+      0%, 100% { opacity: 0.58; }
+      50% { opacity: 1; }
+    }
+
+    button, input { font: inherit; }
+
+    main {
+      width: min(1120px, calc(100% - 40px));
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: 58px auto 1fr;
+      align-content: center;
+      gap: 16px;
+    }
+
+    .status-bar {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--wire);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 700 10px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .how-toggle {
+      height: 32px;
+      margin-left: auto;
+      border: 1px solid var(--wire);
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 10px;
+      cursor: pointer;
+      font: 800 11px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.12em;
+    }
+
+    .how-toggle:hover,
+    .how-toggle[aria-expanded="true"] {
+      color: var(--ink);
+      border-color: var(--blue);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.16);
+    }
+
+    .how-panel {
+      display: none;
+      border: 1px solid var(--wire);
+      border-top: 0;
+      padding: 10px 12px;
+      color: var(--muted);
+      font: 600 10px/1.5 "JetBrains Mono", monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .how-panel.open { display: block; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.25fr) minmax(300px, 0.75fr);
+      min-height: 620px;
+      border: 1px solid var(--wire);
+      background: var(--obsidian);
+      box-shadow:
+        0 0 0 8px rgba(255, 42, 133, 0.025),
+        0 0 24px rgba(59, 130, 246, 0.07);
+    }
+
+    .canvas-panel {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 48px 1fr 56px;
+      border-right: 1px solid var(--wire);
+    }
+
+    .canvas-head,
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--wire);
+      padding: 0 14px;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      text-shadow:
+        0 0 18px rgba(59, 130, 246, 0.42),
+        2px 0 rgba(255, 42, 133, 0.24);
+    }
+
+    h2 {
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .canvas-title {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-bottom: 1px solid var(--wire);
+      padding: 15px 14px 12px;
+    }
+
+    .readout {
+      font: 600 9px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .canvas-stage {
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background:
+        linear-gradient(rgba(30, 29, 46, 0.26) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 29, 46, 0.26) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .matrix-frame {
+      position: relative;
+      width: min(100%, 510px, calc((100vh - 240px) * 0.75));
+      max-height: calc(100vh - 230px);
+      aspect-ratio: 6 / 8;
+    }
+
+    .matrix-frame::before,
+    .matrix-frame::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .matrix-frame::before {
+      inset: -8px 8px 8px -8px;
+      border: 1px solid var(--magenta);
+      opacity: 0.72;
+      box-shadow: 0 0 12px rgba(255, 42, 133, 0.13);
+      animation: frame-breathe 4.8s ease-in-out infinite;
+    }
+
+    .matrix-frame::after {
+      inset: 8px -8px -8px 8px;
+      border: 1px solid var(--blue);
+      opacity: 0.68;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.12);
+      animation: frame-breathe 4.8s 1.2s ease-in-out infinite reverse;
+    }
+
+    #grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      width: 100%;
+      height: 100%;
+      gap: 0;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      border: 1px solid var(--wire);
+      background:
+        linear-gradient(145deg, rgba(114, 232, 255, 0.055), transparent 38%, rgba(255, 42, 133, 0.055)),
+        rgba(20, 19, 34, 0.44);
+      backdrop-filter: blur(7px) saturate(125%);
+      -webkit-backdrop-filter: blur(7px) saturate(125%);
+      box-shadow:
+        inset 0 0 18px rgba(114, 232, 255, 0.08),
+        inset 0 0 32px rgba(255, 42, 133, 0.04);
+    }
+
+    .c {
+      border: 0;
+      border-right: 2px solid rgba(114, 232, 255, 0.28);
+      border-bottom: 2px solid rgba(114, 232, 255, 0.28);
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.018);
+      cursor: crosshair;
+      transition: background 60ms linear, box-shadow 60ms linear, backdrop-filter 60ms linear;
+    }
+
+    .c:nth-child(6n) { border-right: 0; }
+    .c:nth-child(n+43) { border-bottom: 0; }
+
+    .c:hover {
+      background: rgba(114, 232, 255, 0.09);
+      box-shadow:
+        inset 0 0 0 1px rgba(114, 232, 255, 0.38),
+        0 0 8px rgba(114, 232, 255, 0.12);
+    }
+
+    .c.on {
+      background: linear-gradient(135deg, #72E8FF 0%, #F7FBFF 48%, #FF73C8 100%);
+      box-shadow:
+        inset 0 0 0 1px #FF9AE2,
+        0 0 10px rgba(255, 42, 133, 0.76),
+        0 0 18px rgba(114, 232, 255, 0.34);
+    }
+
+    .c:active { box-shadow: inset 0 0 0 2px var(--cyan); }
+    .c:focus-visible { outline: 1px solid var(--amber); outline-offset: -3px; }
+
+    .controls {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      border-top: 1px solid var(--wire);
+    }
+
+    .mode {
+      display: flex;
+      border-right: 1px solid var(--wire);
+    }
+
+    button {
+      min-height: 54px;
+      border: 0;
+      border-radius: 0;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font: 800 12px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .mode button {
+      width: 82px;
+      border-right: 1px solid var(--wire);
+    }
+
+    .mode button:last-child { border-right: 0; }
+    .mode button.active {
+      color: var(--ink);
+      background: #1A1929;
+      box-shadow: inset 0 -2px 0 var(--amber), inset 0 0 12px rgba(255, 184, 0, 0.08);
+    }
+
+    #clear {
+      min-width: 78px;
+      border-right: 1px solid var(--wire);
+      color: var(--muted);
+    }
+
+    button.primary {
+      justify-self: end;
+      width: min(210px, 100%);
+      margin: 7px;
+      min-height: 40px;
+      border: 1px solid var(--amber);
+      background: linear-gradient(105deg, rgba(255, 42, 133, 0.24), rgba(255, 184, 0, 0.16), rgba(59, 130, 246, 0.22));
+      box-shadow:
+        0 0 14px rgba(255, 42, 133, 0.22),
+        0 0 22px rgba(59, 130, 246, 0.12),
+        inset 0 0 12px rgba(255, 184, 0, 0.08);
+    }
+
+    button.primary:hover:not(:disabled) {
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(255, 184, 0, 0.18);
+    }
+
+    button.primary:active:not(:disabled),
+    .mode button:active,
+    #clear:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      color: #666678;
+      border-color: var(--wire);
+      background: var(--panel);
+      box-shadow: none;
+    }
+
+    .side-panel {
+      display: grid;
+      grid-template-rows: 48px auto auto 1fr;
+      min-width: 0;
+    }
+
+    .preview {
+      border-bottom: 1px solid var(--wire);
+      padding: 14px;
+    }
+
+    pre {
+      width: 100%;
+      height: auto;
+      min-height: 146px;
+      margin: 0;
+      overflow: hidden;
+      border: 1px solid var(--wire);
+      background: var(--panel-2);
+      color: var(--cyan);
+      padding: 12px;
+      font: 600 13px/1.45 "JetBrains Mono", monospace;
+      letter-spacing: 0.38em;
+      white-space: pre;
+      text-shadow: 0 0 8px rgba(114, 232, 255, 0.28);
+    }
+
+    .digit-panel {
+      border-bottom: 1px solid var(--wire);
+      padding: 14px;
+    }
+
+    .digit-picker { border: 0; margin: 0; padding: 0; }
+    .digit-picker legend {
+      margin-bottom: 10px;
+      padding: 0;
+      color: var(--muted);
+      font: 700 9px/1 "JetBrains Mono", monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .digits {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .digit { position: relative; }
+    .digit input { position: absolute; opacity: 0; pointer-events: none; }
+
+    .digit label {
+      display: grid;
+      place-items: center;
+      height: 48px;
+      border: 1px solid var(--wire);
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font: 800 18px/1 "JetBrains Mono", monospace;
+    }
+
+    .digit label:hover {
+      border-color: #4A4860;
+      box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.05);
+    }
+
+    .digit input:checked + label {
+      border: 1px solid transparent;
+      background:
+        linear-gradient(var(--panel), var(--panel)) padding-box,
+        linear-gradient(135deg, var(--magenta), var(--amber), var(--blue)) border-box;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px rgba(255, 42, 133, 0.22), inset 0 0 12px rgba(59, 130, 246, 0.08);
+    }
+
+    .digit input:focus-visible + label { outline: 1px solid var(--cyan); outline-offset: 3px; }
+
+    .status-area {
+      display: grid;
+      align-content: start;
+      gap: 11px;
+      padding: 14px;
+    }
+
+    .feedback {
+      min-height: 18px;
+      color: var(--muted);
+      font: 700 9px/1.35 "JetBrains Mono", monospace;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .feedback.success { color: var(--cyan); }
+    .feedback.error { color: var(--error); }
+    .feedback.show { animation: fade 2.5s ease forwards; }
+    @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 9px;
+      color: var(--muted);
+      font: 600 8px/1 "JetBrains Mono", monospace;
+    }
+
+    .shortcut { white-space: nowrap; }
+    kbd {
+      display: inline-block;
+      margin-right: 4px;
+      border: 1px solid var(--wire);
+      background: var(--panel);
+      color: var(--ink);
+      padding: 4px 5px 3px;
+      font: 700 8px/1 "JetBrains Mono", monospace;
+    }
+
+    .privacy {
+      color: var(--muted);
+      font: 500 8px/1.5 "JetBrains Mono", monospace;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 820px) {
+      main {
+        width: min(100% - 20px, 620px);
+        min-height: auto;
+        padding: 10px 0 24px;
+        grid-template-rows: 52px auto auto;
+        align-content: start;
+      }
+      .status-bar { height: 52px; }
+      .workspace {
+        grid-template-columns: 1fr;
+        min-height: 0;
+      }
+      .canvas-panel {
+        border-right: 0;
+        border-bottom: 1px solid var(--wire);
+      }
+      .matrix-frame {
+        width: min(100%, 440px);
+        max-height: none;
+      }
+      .side-panel { grid-template-rows: 48px auto auto auto; }
+    }
+
+    @media (max-width: 500px) {
+      .canvas-stage { padding: 12px; }
+      .controls { grid-template-columns: 1fr 70px; }
+      .mode { grid-column: 1; }
+      #clear { grid-column: 2; border-right: 0; }
+      button.primary { grid-column: 1 / -1; width: calc(100% - 14px); justify-self: stretch; }
+      .mode button { flex: 1; width: 50%; }
+      .digits { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before,
+      body::after,
+      .live-indicator::before,
+      .matrix-frame::before,
+      .matrix-frame::after {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="status-bar">
+      <button class="how-toggle" id="how-toggle" type="button" aria-expanded="false" aria-controls="how-panel">HOW IT WORKS</button>
+    </header>
+
+    <div class="how-panel" id="how-panel">
+      DRAW A PATTERN / SELECT 0-9 / PRESS ENTER TO SUBMIT
+    </div>
+
+    <section class="workspace" aria-label="Pattern collection workspace">
+      <div class="canvas-panel">
+        <div class="canvas-title">
+          <h1>6×8 Pattern Collector</h1>
+        </div>
+
+        <div class="canvas-stage">
+          <div class="matrix-frame">
+            <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="mode" aria-label="Drawing mode">
+            <button id="draw-mode" class="active" type="button" aria-pressed="true">DRAW</button>
+            <button id="erase-mode" type="button" aria-pressed="false">ERASE</button>
+          </div>
+          <button id="clear" type="button">CLEAR</button>
+          <button class="primary" id="submit" disabled>SUBMIT PATTERN</button>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="side-head">
+          <h2>MATRIX READOUT</h2>
+        </div>
+
+        <section class="preview">
+          <pre id="live" aria-label="Current grid as digits"></pre>
+        </section>
+
+        <section class="digit-panel" aria-labelledby="digit-heading">
+          <fieldset class="digit-picker">
+            <legend id="digit-heading">SELECT DIGIT</legend>
+            <div class="digits">
+              <div class="digit"><input type="radio" name="digit" id="digit-0" value="0"><label for="digit-0">0</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-1" value="1"><label for="digit-1">1</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-2" value="2"><label for="digit-2">2</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-3" value="3"><label for="digit-3">3</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-4" value="4"><label for="digit-4">4</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-5" value="5"><label for="digit-5">5</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-6" value="6"><label for="digit-6">6</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-7" value="7"><label for="digit-7">7</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-8" value="8"><label for="digit-8">8</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-9" value="9"><label for="digit-9">9</label></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="status-area">
+          <div class="feedback" id="msg" role="status" aria-live="polite"></div>
+          <div class="shortcuts" aria-label="Keyboard shortcuts">
+            <span class="shortcut"><kbd>[ARROWS]</kbd>NAVIGATE</span>
+            <span class="shortcut"><kbd>[SPACE]</kbd>TOGGLE</span>
+            <span class="shortcut"><kbd>[ENTER]</kbd>SUBMIT</span>
+            <span class="shortcut"><kbd>[C]</kbd>CLEAR</span>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="supabase-client.js"></script>
+  <script>
+    const COLS = 6, ROWS = 8;
+    const state = new Array(COLS * ROWS).fill(0);
+    let paintVal = null, mode = "draw", focusedIndex = 0, submitting = false;
+
+    const gridEl = document.getElementById("grid");
+    const live = document.getElementById("live");
+    const msg = document.getElementById("msg");
+    const submitBtn = document.getElementById("submit");
+    const digitInputs = Array.from(document.querySelectorAll('input[name="digit"]'));
+    const cells = [];
+
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const cell = document.createElement("div");
+      cell.className = "c";
+      cell.dataset.i = i;
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-rowindex", String(Math.floor(i / COLS) + 1));
+      cell.setAttribute("aria-colindex", String(i % COLS + 1));
+      cell.tabIndex = i === 0 ? 0 : -1;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing) {
+      return Array.from({ length: ROWS }, (_, row) =>
+        drawing.slice(row * COLS, row * COLS + COLS).join("")
+      ).join("\n");
+    }
+
+    function feedback(text, isError = false, isSuccess = false) {
+      msg.textContent = text;
+      msg.className = "feedback" + (isError ? " error" : isSuccess ? " success" : "") + " show";
+      clearTimeout(msg.fadeTimer);
+      msg.fadeTimer = setTimeout(() => {
+        msg.className = "feedback";
+        msg.textContent = "";
+      }, 2500);
+    }
+
+    function selectedDigit() {
+      const selected = digitInputs.find(input => input.checked);
+      return selected ? selected.value : null;
+    }
+
+    function saveLocalFallback(digit) {
+      try {
+        const key = "grid-samples";
+        const saved = JSON.parse(localStorage.getItem(key) || "[]");
+        const pattern = `${state.join("")}${digit}`;
+        saved.push({ pattern, createdAt: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(saved));
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function render() {
+      cells.forEach((cell, i) => {
+        cell.classList.toggle("on", !!state[i]);
+        cell.tabIndex = i === focusedIndex ? 0 : -1;
+        cell.setAttribute("aria-selected", state[i] ? "true" : "false");
+      });
+      live.textContent = toText(state);
+      submitBtn.disabled = !state.some(Boolean) || selectedDigit() === null || submitting;
+    }
+
+    digitInputs.forEach(input => input.addEventListener("change", render));
+
+    const howToggle = document.getElementById("how-toggle");
+    const howPanel = document.getElementById("how-panel");
+    howToggle.onclick = () => {
+      const open = howToggle.getAttribute("aria-expanded") !== "true";
+      howToggle.setAttribute("aria-expanded", String(open));
+      howPanel.classList.toggle("open", open);
+    };
+
+    function focusCell(index) {
+      focusedIndex = Math.max(0, Math.min(COLS * ROWS - 1, index));
+      cells.forEach((cell, i) => cell.tabIndex = i === focusedIndex ? 0 : -1);
+      cells[focusedIndex].focus();
+      render();
+    }
+
+    function toggleCell(index) {
+      state[index] = state[index] ? 0 : 1;
+      render();
+    }
+
+    function cellAt(event) {
+      const element = document.elementFromPoint(event.clientX, event.clientY);
+      return element && element.classList.contains("c") ? Number(element.dataset.i) : null;
+    }
+
+    gridEl.addEventListener("pointerdown", event => {
+      const i = cellAt(event);
+      if (i === null) return;
+      paintVal = mode === "erase" ? 0 : 1;
+      state[i] = paintVal;
+      focusedIndex = i;
+      render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+
+    gridEl.addEventListener("pointermove", event => {
+      if (paintVal === null) return;
+      const i = cellAt(event);
+      if (i !== null && state[i] !== paintVal) {
+        state[i] = paintVal;
+        render();
+      }
+    });
+
+    ["pointerup", "pointercancel"].forEach(type => {
+      gridEl.addEventListener(type, () => { paintVal = null; });
+    });
+
+    function setMode(next) {
+      mode = next;
+      document.getElementById("draw-mode").classList.toggle("active", mode === "draw");
+      document.getElementById("erase-mode").classList.toggle("active", mode === "erase");
+      document.getElementById("draw-mode").setAttribute("aria-pressed", mode === "draw");
+      document.getElementById("erase-mode").setAttribute("aria-pressed", mode === "erase");
+    }
+
+    document.getElementById("draw-mode").onclick = () => setMode("draw");
+    document.getElementById("erase-mode").onclick = () => setMode("erase");
+
+    document.getElementById("clear").onclick = () => {
+      if (!state.some(Boolean)) {
+        feedback("GRID ALREADY CLEAR");
+        return;
+      }
+      state.fill(0);
+      render();
+      feedback("GRID CLEARED");
+    };
+
+    submitBtn.onclick = async () => {
+      if (submitting) return;
+      if (!state.some(Boolean)) {
+        feedback("DRAW A PATTERN FIRST", true);
+        return;
+      }
+      const digit = selectedDigit();
+      if (digit === null) {
+        feedback("SELECT A DIGIT", true);
+        return;
+      }
+
+      submitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "TRANSMITTING...";
+
+      try {
+        await window.supabaseCollector.insert({ grid: state.slice(), digit: Number(digit) });
+        state.fill(0);
+        digitInputs.forEach(input => input.checked = false);
+        render();
+        feedback("PATTERN TRANSMITTED", false, true);
+      } catch (error) {
+        if (saveLocalFallback(digit)) {
+          state.fill(0);
+          digitInputs.forEach(input => input.checked = false);
+          render();
+          feedback("SAVED LOCALLY / NETWORK OFFLINE", false, true);
+        } else {
+          feedback(error.message || "SUBMISSION FAILED", true);
+        }
+      } finally {
+        submitting = false;
+        submitBtn.textContent = "SUBMIT PATTERN";
+        render();
+      }
+    };
+
+    gridEl.addEventListener("keydown", event => {
+      const row = Math.floor(focusedIndex / COLS);
+      const col = focusedIndex % COLS;
+      let next = focusedIndex;
+      if (event.key === "ArrowRight") next = row * COLS + Math.min(COLS - 1, col + 1);
+      else if (event.key === "ArrowLeft") next = row * COLS + Math.max(0, col - 1);
+      else if (event.key === "ArrowDown") next = Math.min(ROWS - 1, row + 1) * COLS + col;
+      else if (event.key === "ArrowUp") next = Math.max(0, row - 1) * COLS + col;
+      else if (event.key === " ") {
+        event.preventDefault();
+        toggleCell(focusedIndex);
+        return;
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        submitBtn.click();
+        return;
+      } else return;
+      event.preventDefault();
+      focusCell(next);
+    });
+
+    document.addEventListener("keydown", event => {
+      const active = document.activeElement;
+      const isTyping = active && (
+        ["TEXTAREA", "SELECT"].includes(active.tagName) ||
+        (active.tagName === "INPUT" && !["RADIO", "CHECKBOX", "BUTTON", "SUBMIT"].includes(active.type.toUpperCase()))
+      );
+      if (isTyping) return;
+      if (event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        document.getElementById("clear").click();
+      }
+      if (
+        event.key === "Enter" &&
+        !event.target.closest?.("#grid") &&
+        !event.target.closest?.("button")
+      ) {
+        event.preventDefault();
+        submitBtn.click();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

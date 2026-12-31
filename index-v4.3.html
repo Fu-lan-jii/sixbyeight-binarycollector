@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6x8 Pattern Collector - V4.3</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap");
+
+    :root {
+      --canvas: #F4F3EF;
+      --panel: #FFFFFF;
+      --recessed: #EAE8E1;
+      --line: #D6D3C9;
+      --ink: #18181B;
+      --muted: #716F68;
+      --orange: #FF4F00;
+      --success: #3F5E46;
+      --error: #A23824;
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 500 15px/1.45 "Manrope", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    button, input { font: inherit; }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 22px 0 36px;
+      display: grid;
+      gap: 10px;
+    }
+
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+    h2 { font-size: 12px; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .topbar {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-copy { display: grid; gap: 4px; }
+    .topbar-copy p { color: var(--muted); font-size: 12px; }
+    .summary-panel {
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .summary-panel summary {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      cursor: pointer;
+      list-style: none;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .summary-panel summary::-webkit-details-marker { display: none; }
+    .summary-panel summary::before {
+      content: "+";
+      width: 16px;
+      font: 600 14px/1 "IBM Plex Mono", monospace;
+    }
+    .summary-panel[open] summary::before { content: "-"; }
+    .summary-panel p {
+      border-top: 1px solid var(--line);
+      padding: 9px 12px 10px 36px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.38fr) minmax(280px, 0.62fr);
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .canvas-panel { min-width: 0; border-right: 1px solid var(--line); }
+
+    .canvas-head {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .matrix-readout {
+      color: var(--muted);
+      font: 500 11px/1 "IBM Plex Mono", monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .canvas-stage {
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      background: var(--recessed);
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 2px;
+      width: min(100%, 520px, calc((100vh - 230px) * 0.75));
+      min-width: 300px;
+      aspect-ratio: 6 / 8;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      padding: 7px;
+      border: 2px solid var(--ink);
+      background: var(--ink);
+    }
+
+    .c {
+      background: var(--panel);
+      border: 0;
+      border-radius: 0;
+      cursor: crosshair;
+      position: relative;
+      transition: background 80ms linear, box-shadow 80ms linear;
+    }
+
+    .c:hover { box-shadow: inset 0 0 0 2px #A6A39A; }
+    .c.on {
+      background: var(--ink);
+      box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.08),
+                  inset 0 -2px 2px rgba(0, 0, 0, 0.28);
+    }
+    .c:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.42); }
+    .c:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; z-index: 1; }
+
+    .controls {
+      min-height: 52px;
+      display: flex;
+      align-items: stretch;
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .mode {
+      display: flex;
+      border-right: 1px solid var(--line);
+    }
+
+    button {
+      min-height: 50px;
+      border: 0;
+      border-radius: 0;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 100ms linear, color 100ms linear, box-shadow 100ms linear;
+    }
+
+    .mode button {
+      width: 82px;
+      border-right: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mode button:last-child { border-right: 0; }
+    .mode button.active {
+      background: var(--ink);
+      color: var(--panel);
+      box-shadow: inset 0 -3px 0 var(--orange);
+    }
+    .mode button:active, #clear:active { box-shadow: inset 0 3px 5px rgba(24, 24, 27, 0.22); }
+
+    #clear { padding: 0 16px; border-right: 1px solid var(--line); font-size: 12px; }
+
+    button.primary {
+      margin-left: auto;
+      min-width: 150px;
+      background: var(--orange);
+      color: #FFFFFF;
+      padding: 0 18px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    button.primary:active:not(:disabled) { box-shadow: inset 0 3px 6px rgba(90, 22, 0, 0.32); }
+    button:disabled { cursor: not-allowed; background: var(--recessed); color: #9A978F; }
+    button.primary:disabled { background: var(--recessed); color: #9A978F; }
+
+    .side-panel {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      min-width: 0;
+    }
+
+    .preview {
+      border-bottom: 1px solid var(--line);
+      padding: 12px;
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .coordinate {
+      color: var(--muted);
+      font: 500 10px/1 "IBM Plex Mono", monospace;
+    }
+
+    pre {
+      width: 100%;
+      height: 134px;
+      margin: 0;
+      padding: 10px 12px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      background: var(--recessed);
+      color: var(--ink);
+      font: 500 13px/1.45 "IBM Plex Mono", monospace;
+      letter-spacing: 0.38em;
+      white-space: pre;
+    }
+
+    .digit-panel {
+      border-bottom: 1px solid var(--line);
+      padding: 12px;
+    }
+
+    .digit-picker { border: 0; margin: 0; padding: 0; }
+    .digit-picker legend {
+      margin-bottom: 9px;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .digits {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+    .digit { position: relative; }
+    .digit input { position: absolute; opacity: 0; pointer-events: none; }
+    .digit label {
+      display: grid;
+      place-items: center;
+      height: 44px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font: 600 15px/1 "IBM Plex Mono", monospace;
+      box-shadow: inset 0 -3px 0 var(--recessed);
+    }
+    .digit label:hover { border-color: var(--ink); }
+    .digit input:checked + label {
+      border-color: var(--ink);
+      background: var(--orange);
+      color: #FFFFFF;
+      box-shadow: inset 0 3px 5px rgba(90, 22, 0, 0.24);
+    }
+    .digit input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .status-area {
+      min-height: 116px;
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .feedback {
+      min-height: 20px;
+      color: var(--ink);
+      font: 600 11px/1.4 "IBM Plex Mono", monospace;
+    }
+    .feedback.success { color: var(--success); }
+    .feedback.error { color: var(--error); }
+    .feedback.show { animation: fade 2.5s ease forwards; }
+    @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .shortcut { white-space: nowrap; }
+    kbd {
+      display: inline-block;
+      min-width: 21px;
+      margin-right: 4px;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      background: var(--panel);
+      color: var(--ink);
+      padding: 2px 4px 1px;
+      text-align: center;
+      font: 600 9px/1.2 "IBM Plex Mono", monospace;
+    }
+
+    .privacy {
+      color: var(--muted);
+      font: 400 10px/1.45 "IBM Plex Mono", monospace;
+    }
+
+    @media (max-width: 760px) {
+      main { width: min(100% - 20px, 560px); padding-top: 12px; }
+      .topbar { min-height: 58px; }
+      .workspace { grid-template-columns: 1fr; }
+      .canvas-panel { border-right: 0; border-bottom: 1px solid var(--line); }
+      #grid { min-width: 0; width: min(100%, 440px); }
+      .side-panel { grid-template-rows: auto auto auto; }
+      .controls { flex-wrap: wrap; }
+      button.primary { flex: 1; }
+    }
+
+    @media (max-width: 430px) {
+      .canvas-stage { padding: 7px; }
+      .mode { flex: 1; }
+      .mode button { flex: 1; }
+      #clear { flex: 0 0 auto; }
+      button.primary { width: 100%; min-height: 48px; }
+      .digits { grid-template-columns: repeat(5, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="topbar-copy">
+        <h1>6x8 Pattern Collector</h1>
+        <p>Draw, classify, submit.</p>
+      </div>
+    </header>
+
+    <details class="summary-panel">
+      <summary>How it works</summary>
+      <p>Click or drag to draw. Choose Draw or Erase, select 0-9, then submit.</p>
+    </details>
+
+    <section class="workspace" aria-label="Pattern collection workspace">
+      <div class="canvas-panel">
+        <div class="canvas-head">
+          <h2>Drawing canvas</h2>
+          <span class="matrix-readout">6 COLUMNS / 8 ROWS</span>
+        </div>
+        <div class="canvas-stage">
+          <div id="grid" role="grid" aria-label="Drawing grid, 6 columns by 8 rows"></div>
+        </div>
+        <div class="controls">
+          <div class="mode" aria-label="Drawing mode">
+            <button id="draw-mode" class="active" type="button" aria-pressed="true">Draw</button>
+            <button id="erase-mode" type="button" aria-pressed="false">Erase</button>
+          </div>
+          <button id="clear" type="button">Clear</button>
+          <button class="primary" id="submit" disabled>Submit pattern</button>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <section class="preview">
+          <div class="preview-head">
+            <h2>Matrix readout</h2>
+            <span class="coordinate" id="coordinate">R01:C01</span>
+          </div>
+          <pre id="live" aria-label="Current grid as digits"></pre>
+        </section>
+
+        <section class="digit-panel" aria-labelledby="digit-heading">
+          <fieldset class="digit-picker">
+            <legend id="digit-heading">Which digit did you draw?</legend>
+            <div class="digits">
+              <div class="digit"><input type="radio" name="digit" id="digit-0" value="0"><label for="digit-0">0</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-1" value="1"><label for="digit-1">1</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-2" value="2"><label for="digit-2">2</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-3" value="3"><label for="digit-3">3</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-4" value="4"><label for="digit-4">4</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-5" value="5"><label for="digit-5">5</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-6" value="6"><label for="digit-6">6</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-7" value="7"><label for="digit-7">7</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-8" value="8"><label for="digit-8">8</label></div>
+              <div class="digit"><input type="radio" name="digit" id="digit-9" value="9"><label for="digit-9">9</label></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="status-area">
+          <div class="feedback" id="msg" role="status" aria-live="polite"></div>
+          <div class="shortcuts" aria-label="Keyboard shortcuts">
+            <span class="shortcut"><kbd>&#8592;&#8593;&#8595;&#8594;</kbd>Navigate</span>
+            <span class="shortcut"><kbd>Space</kbd>Toggle</span>
+            <span class="shortcut"><kbd>Enter</kbd>Submit</span>
+            <span class="shortcut"><kbd>C</kbd>Clear</span>
+          </div>
+          <span class="privacy">Payload: 48 binary values + 1 denary digit. No identity data.</span>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script src="supabase-client.js"></script>
+  <script>
+    const COLS = 6, ROWS = 8;
+    const state = new Array(COLS * ROWS).fill(0);
+    let paintVal = null, mode = "draw", focusedIndex = 0, submitting = false;
+
+    const gridEl = document.getElementById("grid");
+    const live = document.getElementById("live");
+    const msg = document.getElementById("msg");
+    const submitBtn = document.getElementById("submit");
+    const coordinate = document.getElementById("coordinate");
+    const digitInputs = Array.from(document.querySelectorAll('input[name="digit"]'));
+    const cells = [];
+
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const cell = document.createElement("div");
+      cell.className = "c";
+      cell.dataset.i = i;
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-rowindex", String(Math.floor(i / COLS) + 1));
+      cell.setAttribute("aria-colindex", String(i % COLS + 1));
+      cell.tabIndex = i === 0 ? 0 : -1;
+      gridEl.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function toText(drawing) {
+      return Array.from({ length: ROWS }, (_, row) =>
+        drawing.slice(row * COLS, row * COLS + COLS).join("")
+      ).join("\n");
+    }
+
+    function feedback(text, isError = false, isSuccess = false) {
+      msg.textContent = text;
+      msg.className = "feedback" + (isError ? " error" : isSuccess ? " success" : "") + " show";
+      clearTimeout(msg.fadeTimer);
+      msg.fadeTimer = setTimeout(() => {
+        msg.className = "feedback";
+        msg.textContent = "";
+      }, 2500);
+    }
+
+    function selectedDigit() {
+      const selected = digitInputs.find(input => input.checked);
+      return selected ? selected.value : null;
+    }
+
+    function saveLocalFallback(digit) {
+      try {
+        const key = "grid-samples";
+        const saved = JSON.parse(localStorage.getItem(key) || "[]");
+        const pattern = `${state.join("")}${digit}`;
+        saved.push({ pattern, createdAt: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(saved));
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function render() {
+      cells.forEach((cell, i) => {
+        cell.classList.toggle("on", !!state[i]);
+        cell.tabIndex = i === focusedIndex ? 0 : -1;
+        cell.setAttribute("aria-selected", state[i] ? "true" : "false");
+      });
+      live.textContent = toText(state);
+      const row = Math.floor(focusedIndex / COLS) + 1;
+      const col = focusedIndex % COLS + 1;
+      coordinate.textContent = `R${String(row).padStart(2, "0")}:C${String(col).padStart(2, "0")}`;
+      submitBtn.disabled = !state.some(Boolean) || selectedDigit() === null || submitting;
+    }
+
+    digitInputs.forEach(input => input.addEventListener("change", render));
+
+    function focusCell(index) {
+      focusedIndex = Math.max(0, Math.min(COLS * ROWS - 1, index));
+      cells.forEach((cell, i) => cell.tabIndex = i === focusedIndex ? 0 : -1);
+      cells[focusedIndex].focus();
+      render();
+    }
+
+    function toggleCell(index) {
+      state[index] = state[index] ? 0 : 1;
+      render();
+    }
+
+    function cellAt(event) {
+      const element = document.elementFromPoint(event.clientX, event.clientY);
+      return element && element.classList.contains("c") ? Number(element.dataset.i) : null;
+    }
+
+    gridEl.addEventListener("pointerdown", event => {
+      const i = cellAt(event);
+      if (i === null) return;
+      paintVal = mode === "erase" ? 0 : 1;
+      state[i] = paintVal;
+      focusedIndex = i;
+      render();
+      gridEl.setPointerCapture(event.pointerId);
+    });
+
+    gridEl.addEventListener("pointermove", event => {
+      if (paintVal === null) return;
+      const i = cellAt(event);
+      if (i !== null && state[i] !== paintVal) {
+        state[i] = paintVal;
+        render();
+      }
+    });
+
+    ["pointerup", "pointercancel"].forEach(type => {
+      gridEl.addEventListener(type, () => { paintVal = null; });
+    });
+
+    function setMode(next) {
+      mode = next;
+      document.getElementById("draw-mode").classList.toggle("active", mode === "draw");
+      document.getElementById("erase-mode").classList.toggle("active", mode === "erase");
+      document.getElementById("draw-mode").setAttribute("aria-pressed", mode === "draw");
+      document.getElementById("erase-mode").setAttribute("aria-pressed", mode === "erase");
+    }
+
+    document.getElementById("draw-mode").onclick = () => setMode("draw");
+    document.getElementById("erase-mode").onclick = () => setMode("erase");
+
+    document.getElementById("clear").onclick = () => {
+      if (!state.some(Boolean)) {
+        feedback("Grid already clear.");
+        return;
+      }
+      state.fill(0);
+      render();
+      feedback("Grid cleared.");
+    };
+
+    submitBtn.onclick = async () => {
+      if (submitting) return;
+      if (!state.some(Boolean)) {
+        feedback("Draw a pattern first.", true);
+        return;
+      }
+      const digit = selectedDigit();
+      if (digit === null) {
+        feedback("Select a denary class.", true);
+        return;
+      }
+
+      submitting = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        await window.supabaseCollector.insert({ grid: state.slice(), digit: Number(digit) });
+        state.fill(0);
+        digitInputs.forEach(input => input.checked = false);
+        render();
+        feedback("Pattern transmitted.", false, true);
+      } catch (error) {
+        if (saveLocalFallback(digit)) {
+          state.fill(0);
+          digitInputs.forEach(input => input.checked = false);
+          render();
+          feedback("Saved locally; network unavailable.", false, true);
+        } else {
+          feedback(error.message || "Submission failed.", true);
+        }
+      } finally {
+        submitting = false;
+        submitBtn.textContent = "Submit pattern";
+        render();
+      }
+    };
+
+    gridEl.addEventListener("keydown", event => {
+      const row = Math.floor(focusedIndex / COLS);
+      const col = focusedIndex % COLS;
+      let next = focusedIndex;
+      if (event.key === "ArrowRight") next = row * COLS + Math.min(COLS - 1, col + 1);
+      else if (event.key === "ArrowLeft") next = row * COLS + Math.max(0, col - 1);
+      else if (event.key === "ArrowDown") next = Math.min(ROWS - 1, row + 1) * COLS + col;
+      else if (event.key === "ArrowUp") next = Math.max(0, row - 1) * COLS + col;
+      else if (event.key === " ") {
+        event.preventDefault();
+        toggleCell(focusedIndex);
+        return;
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        submitBtn.click();
+        return;
+      } else return;
+      event.preventDefault();
+      focusCell(next);
+    });
+
+    document.addEventListener("keydown", event => {
+      const active = document.activeElement;
+      const isTyping = active && (
+        ["TEXTAREA", "SELECT"].includes(active.tagName) ||
+        (active.tagName === "INPUT" && !["RADIO", "CHECKBOX", "BUTTON", "SUBMIT"].includes(active.type.toUpperCase()))
+      );
+      if (isTyping) return;
+      if (event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        document.getElementById("clear").click();
+      }
+      if (
+        event.key === "Enter" &&
+        !event.target.closest?.("#grid") &&
+        !event.target.closest?.("button")
+      ) {
+        event.preventDefault();
+        submitBtn.click();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
