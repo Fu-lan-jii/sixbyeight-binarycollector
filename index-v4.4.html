@@ -88,17 +88,9 @@
       min-height: 100vh;
       margin: 0 auto;
       display: grid;
-      grid-template-rows: 58px 58px auto 1fr;
+      grid-template-rows: 58px auto 1fr;
       align-content: center;
       gap: 16px;
-    }
-
-    .status-bar {
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--wire);
     }
 
     .status-left {
@@ -109,38 +101,6 @@
       letter-spacing: 0.14em;
       color: var(--muted);
     }
-
-    .how-toggle {
-      height: 32px;
-      margin-left: auto;
-      border: 1px solid var(--wire);
-      border-radius: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 0 10px;
-      cursor: pointer;
-      font: 800 11px/1 "JetBrains Mono", monospace;
-      letter-spacing: 0.12em;
-    }
-
-    .how-toggle:hover,
-    .how-toggle[aria-expanded="true"] {
-      color: var(--ink);
-      border-color: var(--blue);
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.16);
-    }
-
-    .how-panel {
-      display: none;
-      border: 1px solid var(--wire);
-      border-top: 0;
-      padding: 10px 12px;
-      color: var(--muted);
-      font: 600 10px/1.5 "JetBrains Mono", monospace;
-      letter-spacing: 0.04em;
-    }
-
-    .how-panel.open { display: block; }
 
     .workspace {
       display: grid;
@@ -496,10 +456,9 @@
         width: min(100% - 20px, 620px);
         min-height: auto;
         padding: 10px 0 24px;
-        grid-template-rows: 52px auto 58px auto;
+        grid-template-rows: 58px auto;
         align-content: start;
       }
-      .status-bar { height: 52px; }
       .workspace {
         grid-template-columns: 1fr;
         min-height: 0;
@@ -538,14 +497,6 @@
 </head>
 <body>
   <main>
-    <header class="status-bar">
-      <button class="how-toggle" id="how-toggle" type="button" aria-expanded="false" aria-controls="how-panel">HOW IT WORKS</button>
-    </header>
-
-    <div class="how-panel" id="how-panel">
-      DRAW A PATTERN / SELECT 0-9 / PRESS ENTER TO SUBMIT
-    </div>
-
     <div class="canvas-title">
       <h1>6×8 Pattern Collector</h1>
     </div>
@@ -678,14 +629,6 @@
     }
 
     digitInputs.forEach(input => input.addEventListener("change", render));
-
-    const howToggle = document.getElementById("how-toggle");
-    const howPanel = document.getElementById("how-panel");
-    howToggle.onclick = () => {
-      const open = howToggle.getAttribute("aria-expanded") !== "true";
-      howToggle.setAttribute("aria-expanded", String(open));
-      howPanel.classList.toggle("open", open);
-    };
 
     function focusCell(index) {
       focusedIndex = Math.max(0, Math.min(COLS * ROWS - 1, index));
